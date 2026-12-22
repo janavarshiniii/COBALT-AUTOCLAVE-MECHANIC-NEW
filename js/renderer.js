@@ -378,7 +378,8 @@ window.CobaltGame.Renderer = (function () {
     let nodeTrays = [];
     if (isA) nodeTrays = [state.trays[0]].filter(Boolean);
     else if (machine.id === "nodeB") nodeTrays = state.trays.length >= 4 ? [state.trays[1]].filter(Boolean) : [state.trays[1], state.trays[2]].filter(Boolean);
-    else if (machine.id === "nodeC") nodeTrays = [state.trays[2], state.trays[3]].filter(Boolean);
+    else if (machine.id === "nodeC") nodeTrays = state.trays.length >= 5 ? [state.trays[2]].filter(Boolean) : [state.trays[2], state.trays[3]].filter(Boolean);
+    else if (machine.id === "nodeD") nodeTrays = [state.trays[3], state.trays[4]].filter(Boolean);
     nodeTrays.forEach((tray, idx) => {
       const ty = y + 76 + idx * 52;
       const tx = isA ? x - 6 : x + w - 4;
@@ -674,6 +675,29 @@ window.CobaltGame.Renderer = (function () {
       ctx.lineTo(7, -2);
       ctx.lineTo(0, -2);
       ctx.closePath();
+      ctx.fill();
+    } else if (obj.type === "checkpoint") {
+      ctx.fillStyle = "#162233";
+      roundRect(ctx, -20, -20, 40, 40, 8);
+      ctx.fill();
+      ctx.strokeStyle = obj.interacted ? "#10b981" : "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = obj.interacted ? "#34d399" : "#7dd3fc";
+      ctx.font = '800 10px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("CP", 0, 0);
+    } else if (obj.type === "timelock") {
+      ctx.fillStyle = "#1e293b";
+      roundRect(ctx, -18, -18, 36, 36, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1111,11 +1135,57 @@ window.CobaltGame.Renderer = (function () {
       drawEnvObject(ctx, obj, time, hovered === obj, nearest === obj);
     });
 
-    // 8. Interconnected Autoclave System (2 or 3 Nodes)
+    // 8. Interconnected Autoclave System (2, 3, or 4 Nodes)
     state.machines.forEach((m) => {
-      const psi = m.id === "nodeA" ? state.pressureA : m.id === "nodeB" ? state.pressureB : state.pressureC;
+      const psi = m.id === "nodeA" ? state.pressureA : m.id === "nodeB" ? state.pressureB : m.id === "nodeC" ? state.pressureC : state.pressureD;
       drawAutoclaveNode(ctx, m, state, time, psi, level.safeMin, level.safeMax, level.warnMax);
     });
+
+    // 8a. Interactive Pipeline Diverters & Security Doors (Level 3)
+    if (state.diverters) {
+      state.diverters.forEach((dv) => {
+        ctx.save();
+        ctx.translate(dv.x, dv.y);
+        ctx.fillStyle = "#162233";
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = dv.active ? "#10b981" : "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = dv.active ? "#34d399" : "#fbbf24";
+        ctx.font = '800 10px "Cascadia Code", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(dv.code, 0, 0);
+        ctx.restore();
+      });
+    }
+    if (state.securityDoors) {
+      state.securityDoors.forEach((sd) => {
+        ctx.save();
+        ctx.fillStyle = sd.open ? "rgba(16, 185, 129, 0.16)" : "rgba(239, 68, 68, 0.65)";
+        roundRect(ctx, sd.x, sd.y, sd.w, sd.h, 5);
+        ctx.fill();
+        ctx.strokeStyle = sd.open ? "#34d399" : "#f87171";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+    if (state.steamLeaks) {
+      state.steamLeaks.forEach((lk) => {
+        if (!lk.active) return;
+        ctx.save();
+        ctx.fillStyle = "rgba(226, 232, 240, 0.24)";
+        roundRect(ctx, lk.x, lk.y, lk.w, lk.h, 12);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(248, 113, 113, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
 
     // 8b. Color-Coded Cycling Industrial Barriers (Level 2)
     if (state.barriers) {
