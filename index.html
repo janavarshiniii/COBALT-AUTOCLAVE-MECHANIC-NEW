@@ -182,50 +182,106 @@
       <span><kbd>R</kbd> Restart</span>
     </div>
 
-    <!-- Title Screen Overlay -->
+    <!-- Main Menu Overlay -->
     <div id="overlay-title" class="overlay">
       <div class="overlay-card title-card">
         <div class="eyebrow">DEEP-CRUST INDUSTRIAL SURVIVAL • 5-SECTOR EXPEDITION</div>
         <h1>COBALT AUTOCLAVE<br /><span>MECHANIC</span></h1>
-        <div class="sector-pill">PHASE 1 — LEVEL 1: THE FORGOTTEN MINE</div>
         <p class="title-desc">
-          Restore power to the twin cobalt-alloy autoclave nodes deep beneath the basalt crust.
-          Route steam valves in sequence, hold pressure inside the safe band, sterilize all three
-          recovery trays, and unseal the blast exit door.
+          "Survive the depths. Control the pressure. Stabilize the core."
         </p>
 
-        <div class="roadmap-strip">
-          <div class="roadmap-node active"><strong>L1</strong> Forgotten Mine</div>
-          <div class="roadmap-node active"><strong>L2</strong> Magnetic Chaos</div>
-          <div class="roadmap-node active"><strong>L3</strong> Pressure Labyrinth</div>
-          <div class="roadmap-node active"><strong>L4</strong> Reactor Meltdown</div>
-          <div class="roadmap-node active"><strong>L5</strong> The Cobalt Core</div>
+        <div class="menu-stack">
+          <button id="btn-start" class="primary-btn">PLAY GAME</button>
+          <button id="btn-select-level" class="secondary-btn">SELECT LEVEL</button>
+          <button id="btn-howto" class="secondary-btn">HOW TO PLAY</button>
+          <button id="btn-settings" class="secondary-btn">SETTINGS</button>
+          <button id="btn-exit-game" class="secondary-btn">EXIT GAME</button>
         </div>
+      </div>
+    </div>
 
-        <div class="victory-actions">
-          <button id="btn-start" class="primary-btn">
-            <span>LEVEL 1: FORGOTTEN MINE</span>
-          </button>
-          <button id="btn-start-l2" class="secondary-btn">
-            <span>LEVEL 2: MAGNETIC CHAOS</span>
-          </button>
-          <button id="btn-start-l3" class="secondary-btn">
-            <span>LEVEL 3: PRESSURE LABYRINTH</span>
-          </button>
-          <button id="btn-start-l4" class="secondary-btn">
-            <span>LEVEL 4: REACTOR MELTDOWN</span>
-          </button>
-          <button id="btn-start-l5" class="secondary-btn">
-            <span>FINAL: THE COBALT CORE</span>
-          </button>
+    <!-- Level Selection Screen -->
+    <div id="overlay-levels" class="overlay hidden">
+      <div class="overlay-card levels-card">
+        <div class="guide-header">
+          <h2>SELECT SECTOR — 5 LEVELS</h2>
+          <button id="btn-levels-back" class="hud-btn">BACK</button>
         </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </div>
 
-        <div class="controls-preview">
-          <span><kbd>WASD</kbd> Move</span>
-          <span><kbd>E</kbd> / <kbd>Space</kbd> Operate</span>
-          <span><kbd>Mouse</kbd> Click to Walk &amp; Use</span>
-          <span><kbd>M</kbd> Sound</span>
-          <span><kbd>R</kbd> Instant Restart</span>
+    <!-- How To Play Screen -->
+    <div id="overlay-howto" class="overlay hidden">
+      <div class="overlay-card guide-card">
+        <div class="guide-header">
+          <h2>HOW TO PLAY</h2>
+          <div class="victory-actions">
+            <button id="btn-howto-tutorial" class="primary-btn">BEGINNER TUTORIAL</button>
+            <button id="btn-howto-back" class="hud-btn">BACK</button>
+          </div>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-col">
+            <h3>A. MOVEMENT CONTROLS</h3>
+            <ul>
+              <li><kbd>W</kbd> / <kbd>↑</kbd> Move Up &nbsp;|&nbsp; <kbd>S</kbd> / <kbd>↓</kbd> Move Down</li>
+              <li><kbd>A</kbd> / <kbd>←</kbd> Move Left &nbsp;|&nbsp; <kbd>D</kbd> / <kbd>→</kbd> Move Right</li>
+              <li><strong>Mouse:</strong> Click anywhere on the floor to walk</li>
+            </ul>
+            <h3 style="margin-top:10px;">B. INTERACTION</h3>
+            <ul>
+              <li>Press <kbd>E</kbd>, <kbd>SPACE</kbd>, or <strong>Click</strong> on valves, switches, autoclaves, and machinery.</li>
+            </ul>
+            <h3 style="margin-top:10px;">C. PRESSURE MANAGEMENT</h3>
+            <ul>
+              <li>Keep PSI inside the <strong class="success-text">45–75 PSI</strong> emerald safe band. Exceeding 98 PSI causes a blowout!</li>
+            </ul>
+          </div>
+          <div class="guide-col">
+            <h3>D. STERILIZATION</h3>
+            <ul>
+              <li>Engage power switches, activate valves in sequence, and hold safe pressure until trays hit 100%.</li>
+            </ul>
+            <h3 style="margin-top:10px;">E. ENVIRONMENTAL HAZARDS</h3>
+            <ul>
+              <li><strong>Magnetic Tremors:</strong> Watch for the warning banner; platforms &amp; ores surge.</li>
+              <li><strong>Barriers:</strong> <span class="danger-text">RED</span> blocks, <span class="c-amber">AMBER</span> warns, <span class="c-cyan">CYAN</span> is safe.</li>
+            </ul>
+            <h3 style="margin-top:10px;">F. MISSION OBJECTIVES</h3>
+            <ul>
+              <li>Complete all trays/stages to unseal the East Blast Exit Door.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="overlay-settings" class="overlay hidden">
+      <div class="overlay-card guide-card" style="max-width:480px;">
+        <div class="guide-header">
+          <h2>SETTINGS</h2>
+          <button id="btn-settings-back" class="hud-btn">BACK</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>Sound Effects</span>
+            <button id="set-sfx" class="hud-btn">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Screen Shake (Tremors)</span>
+            <button id="set-shake" class="hud-btn">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>Master Volume</span>
+            <input id="set-volume" type="range" min="0" max="100" value="70" />
+          </div>
+          <div class="setting-row">
+            <span>Fullscreen Mode</span>
+            <button id="set-fullscreen" class="hud-btn">TOGGLE</button>
+          </div>
         </div>
       </div>
     </div>
@@ -343,7 +399,9 @@
         </p>
         <div class="victory-actions">
           <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-pause-howto" class="secondary-btn">HOW TO PLAY</button>
           <button id="btn-pause-restart" class="secondary-btn">RESTART LEVEL</button>
+          <button id="btn-pause-settings" class="secondary-btn">SETTINGS</button>
           <button id="btn-pause-menu" class="secondary-btn">MAIN MENU</button>
         </div>
       </div>

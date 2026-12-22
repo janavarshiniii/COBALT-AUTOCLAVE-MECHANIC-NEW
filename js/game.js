@@ -48,17 +48,31 @@ window.CobaltGame = window.CobaltGame || {};
     toastTag: document.getElementById("toast-tag"),
     toastBody: document.getElementById("toast-body"),
     titleOverlay: document.getElementById("overlay-title"),
+    levelsOverlay: document.getElementById("overlay-levels"),
+    levelsGrid: document.getElementById("levels-grid"),
+    howtoOverlay: document.getElementById("overlay-howto"),
+    settingsOverlay: document.getElementById("overlay-settings"),
     tutorialOverlay: document.getElementById("overlay-tutorial"),
     guideOverlay: document.getElementById("overlay-guide"),
     pauseOverlay: document.getElementById("overlay-pause"),
     victoryOverlay: document.getElementById("overlay-victory"),
     failOverlay: document.getElementById("overlay-fail"),
     btnStart: document.getElementById("btn-start"),
-    btnStartL2: document.getElementById("btn-start-l2"),
-    btnStartL3: document.getElementById("btn-start-l3"),
-    btnStartL4: document.getElementById("btn-start-l4"),
-    btnStartL5: document.getElementById("btn-start-l5"),
+    btnSelectLevel: document.getElementById("btn-select-level"),
+    btnHowto: document.getElementById("btn-howto"),
+    btnSettings: document.getElementById("btn-settings"),
+    btnExitGame: document.getElementById("btn-exit-game"),
+    btnLevelsBack: document.getElementById("btn-levels-back"),
+    btnHowtoBack: document.getElementById("btn-howto-back"),
+    btnHowtoTutorial: document.getElementById("btn-howto-tutorial"),
+    btnSettingsBack: document.getElementById("btn-settings-back"),
+    setSfx: document.getElementById("set-sfx"),
+    setShake: document.getElementById("set-shake"),
+    setVolume: document.getElementById("set-volume"),
+    setFullscreen: document.getElementById("set-fullscreen"),
     btnPause: document.getElementById("btn-pause"),
+    btnPauseHowto: document.getElementById("btn-pause-howto"),
+    btnPauseSettings: document.getElementById("btn-pause-settings"),
     btnShake: document.getElementById("btn-shake"),
     btnCloseTutorial: document.getElementById("btn-close-tutorial"),
     btnResume: document.getElementById("btn-resume"),
@@ -617,6 +631,9 @@ window.CobaltGame = window.CobaltGame || {};
     if (state.mode === "victory") return;
     state.mode = "victory";
     Audio.playVictory();
+    const maxUnlocked = Math.max(Number(localStorage.getItem("cobalt_unlocked") || "1"), Math.min(5, currentLevelId + 1));
+    localStorage.setItem("cobalt_unlocked", String(maxUnlocked));
+    localStorage.setItem(`cobalt_done_${currentLevelId}`, "1");
     const scanned = state.objects.filter((o) => o.type !== "relief" && o.interacted).length;
     const totalObjs = state.objects.filter((o) => o.type !== "relief").length;
     ui.vicTime.textContent = formatTime(state.time);
@@ -1130,11 +1147,71 @@ window.CobaltGame = window.CobaltGame || {};
     }
   });
 
+  const LEVEL_META = [
+    { id: 1, name: "LEVEL 01 – THE FORGOTTEN MINE", desc: "Learn steam control and basic autoclave operations.", diff: "Easy" },
+    { id: 2, name: "LEVEL 02 – MAGNETIC CHAOS", desc: "Navigate magnetic disturbances and color-changing barriers.", diff: "Easy–Medium" },
+    { id: 3, name: "LEVEL 03 – THE PRESSURE LABYRINTH", desc: "Solve interconnected pipeline and pressure puzzles.", diff: "Medium" },
+    { id: 4, name: "LEVEL 04 – REACTOR MELTDOWN", desc: "Stabilize an unstable reactor and manage emergency systems.", diff: "Hard" },
+    { id: 5, name: "LEVEL 05 – THE COBALT CORE", desc: "Complete the ultimate multi-stage reactor challenge.", diff: "Very Hard" }
+  ];
+
+  function renderLevelSelect() {
+    if (!ui.levelsGrid) return;
+    const unlocked = Number(localStorage.getItem("cobalt_unlocked") || "1");
+    ui.levelsGrid.innerHTML = "";
+    LEVEL_META.forEach((m) => {
+      const isUnlocked = m.id <= unlocked;
+      const isDone = localStorage.getItem(`cobalt_done_${m.id}`) === "1";
+      const card = document.createElement("div");
+      card.className = `level-card ${isUnlocked ? "" : "locked"}`;
+      card.innerHTML = `
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">${m.diff.toUpperCase()} • ${isDone ? "COMPLETED ✓" : isUnlocked ? "UNLOCKED" : "LOCKED"}</div>
+          <h3>${m.name}</h3>
+          <p>${m.desc}</p>
+        </div>
+        <button class="${isUnlocked ? "primary-btn" : "secondary-btn"}" ${isUnlocked ? "" : "disabled"}>${isUnlocked ? "PLAY" : "LOCKED"}</button>
+      `;
+      if (isUnlocked) {
+        card.querySelector("button").addEventListener("click", () => {
+          ui.levelsOverlay.classList.add("hidden");
+          startLevel(m.id);
+        });
+      }
+      ui.levelsGrid.appendChild(card);
+    });
+  }
+
   if (ui.btnStart) ui.btnStart.addEventListener("click", () => startLevel(1));
-  if (ui.btnStartL2) ui.btnStartL2.addEventListener("click", () => startLevel(2));
-  if (ui.btnStartL3) ui.btnStartL3.addEventListener("click", () => startLevel(3));
-  if (ui.btnStartL4) ui.btnStartL4.addEventListener("click", () => startLevel(4));
-  if (ui.btnStartL5) ui.btnStartL5.addEventListener("click", () => startLevel(5));
+  if (ui.btnSelectLevel) ui.btnSelectLevel.addEventListener("click", () => { renderLevelSelect(); ui.levelsOverlay.classList.remove("hidden"); });
+  if (ui.btnLevelsBack) ui.btnLevelsBack.addEventListener("click", () => ui.levelsOverlay.classList.add("hidden"));
+  if (ui.btnHowto) ui.btnHowto.addEventListener("click", () => ui.howtoOverlay.classList.remove("hidden"));
+  if (ui.btnHowtoBack) ui.btnHowtoBack.addEventListener("click", () => ui.howtoOverlay.classList.add("hidden"));
+  if (ui.btnHowtoTutorial) ui.btnHowtoTutorial.addEventListener("click", () => {
+    ui.howtoOverlay.classList.add("hidden");
+    tutorialShown = false;
+    startLevel(1);
+  });
+  if (ui.btnSettings) ui.btnSettings.addEventListener("click", () => ui.settingsOverlay.classList.remove("hidden"));
+  if (ui.btnSettingsBack) ui.btnSettingsBack.addEventListener("click", () => ui.settingsOverlay.classList.add("hidden"));
+  if (ui.btnExitGame) ui.btnExitGame.addEventListener("click", () => { window.close(); showToast("STANDBY", "You may close this browser tab safely.", "info", 3); });
+  if (ui.setSfx) ui.setSfx.addEventListener("click", () => {
+    const m = Audio.toggleMute();
+    ui.setSfx.textContent = m ? "OFF" : "ON";
+    ui.btnAudio.textContent = m ? "SFX OFF" : "SFX ON";
+  });
+  if (ui.setShake) ui.setShake.addEventListener("click", () => {
+    screenShakeEnabled = !screenShakeEnabled;
+    if (!screenShakeEnabled && state) state.shake = 0;
+    ui.setShake.textContent = screenShakeEnabled ? "ON" : "OFF";
+    if (ui.btnShake) ui.btnShake.textContent = screenShakeEnabled ? "SHAKE ON" : "SHAKE OFF";
+  });
+  if (ui.setFullscreen) ui.setFullscreen.addEventListener("click", () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+  if (ui.btnPauseHowto) ui.btnPauseHowto.addEventListener("click", () => ui.howtoOverlay.classList.remove("hidden"));
+  if (ui.btnPauseSettings) ui.btnPauseSettings.addEventListener("click", () => ui.settingsOverlay.classList.remove("hidden"));
   if (ui.btnPause) ui.btnPause.addEventListener("click", togglePause);
   if (ui.btnShake) ui.btnShake.addEventListener("click", () => {
     screenShakeEnabled = !screenShakeEnabled;
