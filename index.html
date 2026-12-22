@@ -148,6 +148,14 @@
           <span class="gauge-unit">PSI</span>
         </div>
       </div>
+      <div class="gauge-block hidden" id="gauge-block-d">
+        <canvas id="gaugeCanvasD" width="128" height="74"></canvas>
+        <div class="gauge-readout">
+          <span class="gauge-label">NODE D</span>
+          <span class="gauge-value" id="psi-value-d">20</span>
+          <span class="gauge-unit">PSI</span>
+        </div>
+      </div>
     </section>
 
     <!-- Bottom-left: Compact Toast / Lore Log & Control Prompt -->
@@ -177,7 +185,7 @@
         <div class="roadmap-strip">
           <div class="roadmap-node active"><strong>L1</strong> Forgotten Mine</div>
           <div class="roadmap-node active"><strong>L2</strong> Magnetic Chaos</div>
-          <div class="roadmap-node"><strong>L3</strong> Cryo Condenser</div>
+          <div class="roadmap-node active"><strong>L3</strong> Pressure Labyrinth</div>
           <div class="roadmap-node"><strong>L4</strong> Core Refinery</div>
           <div class="roadmap-node"><strong>L5</strong> Deep Mantle</div>
         </div>
@@ -188,6 +196,9 @@
           </button>
           <button id="btn-start-l2" class="secondary-btn">
             <span>LEVEL 2: MAGNETIC CHAOS</span>
+          </button>
+          <button id="btn-start-l3" class="secondary-btn">
+            <span>LEVEL 3: PRESSURE LABYRINTH</span>
           </button>
         </div>
 
@@ -295,6 +306,7 @@
   <script src="js/particles.js"></script>
   <script src="js/level1.js"></script>
   <script src="js/level2.js"></script>
+  <script src="js/level3.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
 </body>
