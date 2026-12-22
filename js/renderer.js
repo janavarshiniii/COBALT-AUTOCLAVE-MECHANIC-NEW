@@ -1285,7 +1285,7 @@ window.CobaltGame.Renderer = (function () {
     });
     ctx.restore();
 
-    // 14. Dynamic floating arrow beacon above current next mission target
+    // 14. Dynamic floating arrow beacon & glowing pathway guide to next mission target
     if (hintTarget) {
       let tx = 0;
       let ty = 0;
@@ -1300,6 +1300,37 @@ window.CobaltGame.Renderer = (function () {
         found = true;
       }
       if (found) {
+        // Glowing blue pathway indicator line from player toward target
+        const dist = Math.hypot(tx - state.player.x, (ty + 52) - state.player.y);
+        if (dist > 70) {
+          ctx.save();
+          ctx.strokeStyle = hintTarget === "exit_door" ? "rgba(52, 211, 153, 0.35)" : "rgba(56, 189, 248, 0.35)";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 14]);
+          ctx.lineDashOffset = -time * 48;
+          ctx.beginPath();
+          ctx.moveTo(state.player.x, state.player.y);
+          ctx.lineTo(tx, ty + 52);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Directional compass arrow near player
+          const ang = Math.atan2((ty + 52) - state.player.y, tx - state.player.x);
+          const ax = state.player.x + Math.cos(ang) * 44;
+          const ay = state.player.y + Math.sin(ang) * 44;
+          ctx.translate(ax, ay);
+          ctx.rotate(ang);
+          ctx.fillStyle = hintTarget === "exit_door" ? "#34d399" : "#38bdf8";
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(-5, -6);
+          ctx.lineTo(-2, 0);
+          ctx.lineTo(-5, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
         const bounce = Math.sin(time * 5.8) * 7;
         ctx.save();
         ctx.translate(tx, ty + bounce);
@@ -1423,6 +1454,29 @@ window.CobaltGame.Renderer = (function () {
         ctx.fillRect(obj.x * sx - 1.5, obj.y * sy - 1.5, 3, 3);
       }
     });
+
+    // Dangerous zones on mini-map (barriers, steam leaks, magnetic ores)
+    if (state.barriers) {
+      state.barriers.forEach((b) => {
+        ctx.fillStyle = b.phase === "RED" ? "#ef4444" : b.phase === "AMBER" ? "#f59e0b" : "#22d3ee";
+        ctx.fillRect(b.x * sx, b.y * sy, Math.max(2, b.w * sx), Math.max(2, b.h * sy));
+      });
+    }
+    if (state.steamLeaks) {
+      state.steamLeaks.forEach((lk) => {
+        if (!lk.active) return;
+        ctx.fillStyle = "rgba(239, 68, 68, 0.55)";
+        ctx.fillRect(lk.x * sx, lk.y * sy, lk.w * sx, lk.h * sy);
+      });
+    }
+    if (state.magneticOres) {
+      state.magneticOres.forEach((ore) => {
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(ore.x * sx, ore.y * sy, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
 
     // Exit door
     const d = state.exitDoor;
