@@ -241,6 +241,43 @@ html, body {
   border-color: rgba(239, 68, 68, 0.6);
 }
 
+.energy-pill {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.energy-pill.low {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.combo-pill {
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(120, 53, 15, 0.45);
+}
+
+.tremor-banner {
+  margin-top: 7px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #fef08a;
+  background: rgba(180, 83, 9, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.75);
+  animation: blinkCrit 0.55s ease-in-out infinite;
+}
+
+.tremor-banner.active {
+  color: #fecaca;
+  background: rgba(153, 27, 27, 0.72);
+  border-color: #ef4444;
+}
+
 /* Top-Center Trays Progress Strip */
 #hud-trays {
   top: 14px;

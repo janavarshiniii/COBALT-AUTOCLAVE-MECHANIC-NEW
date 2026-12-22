@@ -31,8 +31,11 @@
       <div class="meta-row">
         <span id="hud-scans" class="meta-pill" title="Interactive objects scanned">LOGS 0/6</span>
         <span id="hud-integrity" class="meta-pill integrity-pill" title="Suit Pressure Integrity">SUIT 100%</span>
+        <span id="hud-energy" class="meta-pill energy-pill hidden" title="Suit Tool Energy">ENERGY 100%</span>
+        <span id="hud-combo" class="meta-pill combo-pill hidden" title="Efficiency Combo Bonus">COMBO x1</span>
         <span id="hud-timer" class="meta-pill">00:00</span>
       </div>
+      <div id="tremor-banner" class="tremor-banner hidden">⚠ MAGNETIC TREMOR INBOUND</div>
     </header>
 
     <!-- Top-center: Tray Sterilization Progress Strip -->
@@ -60,6 +63,14 @@
         </div>
         <div class="tray-sub">Bio-Sensor C-3</div>
         <div class="tray-bar-track"><div class="tray-bar-fill" id="tray-fill-2"></div></div>
+      </div>
+      <div class="tray-slot hidden" id="tray-card-3">
+        <div class="tray-top">
+          <span class="tray-name">TRAY 04</span>
+          <span class="tray-status" id="tray-status-3">LOCKED</span>
+        </div>
+        <div class="tray-sub">Deep Geode D-4</div>
+        <div class="tray-bar-track"><div class="tray-bar-fill" id="tray-fill-3"></div></div>
       </div>
     </section>
 
@@ -119,6 +130,14 @@
           <span class="gauge-unit">PSI</span>
         </div>
       </div>
+      <div class="gauge-block hidden" id="gauge-block-c">
+        <canvas id="gaugeCanvasC" width="128" height="74"></canvas>
+        <div class="gauge-readout">
+          <span class="gauge-label">NODE C</span>
+          <span class="gauge-value" id="psi-value-c">20</span>
+          <span class="gauge-unit">PSI</span>
+        </div>
+      </div>
     </section>
 
     <!-- Bottom-left: Compact Toast / Lore Log & Control Prompt -->
@@ -147,18 +166,20 @@
 
         <div class="roadmap-strip">
           <div class="roadmap-node active"><strong>L1</strong> Forgotten Mine</div>
-          <div class="roadmap-node"><strong>L2</strong> Faultline Shaft</div>
+          <div class="roadmap-node active"><strong>L2</strong> Magnetic Chaos</div>
           <div class="roadmap-node"><strong>L3</strong> Cryo Condenser</div>
           <div class="roadmap-node"><strong>L4</strong> Core Refinery</div>
           <div class="roadmap-node"><strong>L5</strong> Deep Mantle</div>
         </div>
 
-        <button id="btn-start" class="primary-btn">
-          <span>ENTER SECTOR 01</span>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
+        <div class="victory-actions">
+          <button id="btn-start" class="primary-btn">
+            <span>LEVEL 1: FORGOTTEN MINE</span>
+          </button>
+          <button id="btn-start-l2" class="secondary-btn">
+            <span>LEVEL 2: MAGNETIC CHAOS</span>
+          </button>
+        </div>
 
         <div class="controls-preview">
           <span><kbd>WASD</kbd> Move</span>
@@ -261,6 +282,7 @@
   <script src="js/textures.js"></script>
   <script src="js/particles.js"></script>
   <script src="js/level1.js"></script>
+  <script src="js/level2.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
 </body>

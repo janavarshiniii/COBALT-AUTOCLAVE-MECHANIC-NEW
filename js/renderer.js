@@ -375,7 +375,10 @@ window.CobaltGame.Renderer = (function () {
     ctx.fillText(`${machine.name} • ${Math.round(nodePsi)} PSI`, cx, y + 232);
 
     // Embedded Tray indicator pills on side of each node
-    const nodeTrays = isA ? [state.trays[0]] : [state.trays[1], state.trays[2]];
+    let nodeTrays = [];
+    if (isA) nodeTrays = [state.trays[0]].filter(Boolean);
+    else if (machine.id === "nodeB") nodeTrays = state.trays.length >= 4 ? [state.trays[1]].filter(Boolean) : [state.trays[1], state.trays[2]].filter(Boolean);
+    else if (machine.id === "nodeC") nodeTrays = [state.trays[2], state.trays[3]].filter(Boolean);
     nodeTrays.forEach((tray, idx) => {
       const ty = y + 76 + idx * 52;
       const tx = isA ? x - 6 : x + w - 4;
@@ -654,6 +657,24 @@ window.CobaltGame.Renderer = (function () {
       ctx.fillText("VENT", 0, -2);
     } else if (obj.type === "crystal") {
       drawCrystalCluster(ctx, 0, 0, 1.25, 0.15, time, 1.25, obj.interacted);
+    } else if (obj.type === "charger") {
+      const ready = (obj.cooldown || 0) <= 0;
+      ctx.fillStyle = "#162233";
+      roundRect(ctx, -20, -20, 40, 40, 8);
+      ctx.fill();
+      ctx.strokeStyle = ready ? "#38bdf8" : "#475569";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.fillStyle = ready ? "#7dd3fc" : "#334155";
+      ctx.beginPath();
+      ctx.moveTo(2, -13);
+      ctx.lineTo(-7, 2);
+      ctx.lineTo(0, 2);
+      ctx.lineTo(-2, 13);
+      ctx.lineTo(7, -2);
+      ctx.lineTo(0, -2);
+      ctx.closePath();
+      ctx.fill();
     }
 
     ctx.restore();
@@ -1068,16 +1089,78 @@ window.CobaltGame.Renderer = (function () {
       }
     });
 
-    // 7. Interactive Environmental Objects
+    // 7. Moving Industrial Platforms (Level 2)
+    if (state.platforms) {
+      state.platforms.forEach((pl) => {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        roundRect(ctx, pl.x - 4, pl.y + 8, pl.w + 8, pl.h + 4, 8);
+        ctx.fill();
+        ctx.fillStyle = textures.grating;
+        roundRect(ctx, pl.x, pl.y, pl.w, pl.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = state.tremorActive ? "#f59e0b" : "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // 7b. Interactive Environmental Objects
     state.objects.forEach((obj) => {
       drawEnvObject(ctx, obj, time, hovered === obj, nearest === obj);
     });
 
-    // 8. Interconnected Two-Node Autoclave System
+    // 8. Interconnected Autoclave System (2 or 3 Nodes)
     state.machines.forEach((m) => {
-      const psi = m.id === "nodeA" ? state.pressureA : state.pressureB;
+      const psi = m.id === "nodeA" ? state.pressureA : m.id === "nodeB" ? state.pressureB : state.pressureC;
       drawAutoclaveNode(ctx, m, state, time, psi, level.safeMin, level.safeMax, level.warnMax);
     });
+
+    // 8b. Color-Coded Cycling Industrial Barriers (Level 2)
+    if (state.barriers) {
+      state.barriers.forEach((b) => {
+        const col = b.phase === "RED" ? "#ef4444" : b.phase === "AMBER" ? "#f59e0b" : "#22d3ee";
+        const alpha = b.phase === "CYAN" ? 0.2 : b.phase === "AMBER" ? 0.48 + 0.2 * Math.sin(time * 14) : 0.72;
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.globalAlpha = alpha;
+        roundRect(ctx, b.x, b.y, b.w, b.h, 6);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = b.phase === "CYAN" ? 1.5 : 3;
+        ctx.stroke();
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = '800 10px "Cascadia Code", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(b.phase, b.x + b.w / 2, b.y + b.h / 2);
+        ctx.restore();
+      });
+    }
+
+    // 8c. Moving Magnetic Ore Formations (Level 2)
+    if (state.magneticOres) {
+      state.magneticOres.forEach((ore) => {
+        ctx.save();
+        ctx.translate(ore.x, ore.y);
+        const pulse = 0.6 + 0.4 * Math.sin(time * 5 + ore.phase);
+        ctx.strokeStyle = state.tremorActive ? `rgba(245, 158, 11, ${pulse})` : `rgba(56, 189, 248, ${pulse * 0.6})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ore.r + 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(0, 0, ore.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = state.tremorActive ? "#fbbf24" : "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
 
     // 9. Switches & Steam Valves
     state.switches.forEach((sw) => {
@@ -1182,6 +1265,20 @@ window.CobaltGame.Renderer = (function () {
     particles.drawTexts(ctx);
 
     ctx.restore();
+
+    // 17. Magnetic Tremor Screen Distortion Overlay (Level 2)
+    if (state.tremorActive) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.12 + 0.08 * Math.sin(time * 22)).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      for (let y = (time * 180) % 48; y < canvasH; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvasW, y + Math.sin(time * 18 + y * 0.05) * 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   function renderMinimap(ctx, mw, mh, state, level, hintTarget, time, camera, viewW, viewH) {
