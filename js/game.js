@@ -12,6 +12,8 @@ window.CobaltGame = window.CobaltGame || {};
   const gaugeCtxA = gaugeCanvasA.getContext("2d");
   const gaugeCanvasB = document.getElementById("gaugeCanvasB");
   const gaugeCtxB = gaugeCanvasB.getContext("2d");
+  const gaugeCanvasC = document.getElementById("gaugeCanvasC");
+  const gaugeCtxC = gaugeCanvasC.getContext("2d");
 
   // Cached DOM references
   const ui = {
@@ -21,7 +23,13 @@ window.CobaltGame = window.CobaltGame || {};
     seqChips: document.getElementById("sequence-chips"),
     scans: document.getElementById("hud-scans"),
     integrity: document.getElementById("hud-integrity"),
+    energy: document.getElementById("hud-energy"),
+    combo: document.getElementById("hud-combo"),
+    tremorBanner: document.getElementById("tremor-banner"),
     timer: document.getElementById("hud-timer"),
+    trayCard3: document.getElementById("tray-card-3"),
+    gaugeBlockC: document.getElementById("gauge-block-c"),
+    psiC: document.getElementById("psi-value-c"),
     trays: document.getElementById("hud-trays"),
     right: document.getElementById("hud-right"),
     pressure: document.getElementById("hud-pressure"),
@@ -40,6 +48,7 @@ window.CobaltGame = window.CobaltGame || {};
     victoryOverlay: document.getElementById("overlay-victory"),
     failOverlay: document.getElementById("overlay-fail"),
     btnStart: document.getElementById("btn-start"),
+    btnStartL2: document.getElementById("btn-start-l2"),
     btnAudio: document.getElementById("btn-audio"),
     btnHint: document.getElementById("btn-hint"),
     btnRestart: document.getElementById("btn-restart"),
@@ -70,6 +79,7 @@ window.CobaltGame = window.CobaltGame || {};
   let tickTimer = 0;
   let steamTimer = 0;
   let lastSeqKey = "";
+  let currentLevelId = 1;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -100,6 +110,7 @@ window.CobaltGame = window.CobaltGame || {};
   }
 
   function initLevel(levelNum = 1, startImmediately = false) {
+    currentLevelId = levelNum;
     level = Levels[levelNum]();
     state = {
       mode: startImmediately ? "playing" : "title",
@@ -107,8 +118,16 @@ window.CobaltGame = window.CobaltGame || {};
       time: 0,
       pressureA: 20,
       pressureB: 20,
+      pressureC: 20,
       targetA: 20,
       targetB: 20,
+      targetC: 20,
+      energy: 100,
+      combo: 1,
+      comboTimer: 0,
+      tremorCycle: 0,
+      tremorActive: false,
+      tremorWarning: false,
       activeTrayIndex: 0,
       shake: 0,
       blowoutCooldown: 0,
@@ -119,6 +138,9 @@ window.CobaltGame = window.CobaltGame || {};
       trays: level.trays.map((t) => ({ ...t, sequence: [...t.sequence], requiresSwitch: [...t.requiresSwitch] })),
       machines: level.machines.map((m) => ({ ...m })),
       pipes: level.pipes,
+      barriers: level.barriers ? level.barriers.map((b) => ({ ...b, phase: "CYAN" })) : null,
+      platforms: level.platforms ? level.platforms.map((p) => ({ ...p, dx: 0, dy: 0 })) : null,
+      magneticOres: level.magneticOres ? level.magneticOres.map((o) => ({ ...o })) : null,
       objects: level.objects.map((o) => ({ ...o })),
       exitDoor: { ...level.exitDoor },
       player: {
@@ -132,8 +154,44 @@ window.CobaltGame = window.CobaltGame || {};
         walkPhase: 0,
         interactAnim: 0,
         integrity: 100
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     };
+
+    // Toggle Level 2 specific HUD elements cleanly
+    const isL2 = levelNum === 2;
+    document.querySelector(".level-badge").textContent = isL2 ? "SECTOR 02" : "SECTOR 01";
+    document.querySelector(".level-title").textContent = level.name;
+    ui.trayCard3.classList.toggle("hidden", !isL2);
+    ui.gaugeBlockC.classList.toggle("hidden", !isL2);
+    ui.energy.classList.toggle("hidden", !isL2);
+    ui.combo.classList.toggle("hidden", !isL2);
+    ui.tremorBanner.classList.add("hidden");
 
     camera.x = state.player.x + 140;
     camera.y = state.player.y - 120;
@@ -154,8 +212,34 @@ window.CobaltGame = window.CobaltGame || {};
         "info",
         5.5
       );
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else {
       ui.titleOverlay.classList.remove("hidden");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     syncHud();
@@ -189,7 +273,7 @@ window.CobaltGame = window.CobaltGame || {};
   function restartGame() {
     Audio.ensureContext();
     Audio.playSwitch(false);
-    initLevel(1, true);
+    initLevel(currentLevelId, true);
   }
 
   // Geometry collision helper: circle vs array of AABBs
@@ -205,7 +289,20 @@ window.CobaltGame = window.CobaltGame || {};
         const push = p.r - dist;
         p.x += (dx / dist) * push;
         p.y += (dy / dist) * push;
-      } else {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
         // Fallback push out toward nearest edge
         const left = Math.abs(p.x - rect.x);
         const right = Math.abs(rect.x + rect.w - p.x);
@@ -216,6 +313,32 @@ window.CobaltGame = window.CobaltGame || {};
         else if (m === right) p.x = rect.x + rect.w + p.r;
         else if (m === top) p.y = rect.y - p.r;
         else p.y = rect.y + rect.h + p.r;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
   }
@@ -223,8 +346,140 @@ window.CobaltGame = window.CobaltGame || {};
   function resolveCollisions(p) {
     for (let i = 0; i < level.walls.length; i++) resolveCircleRect(p, level.walls[i]);
     for (let i = 0; i < state.machines.length; i++) resolveCircleRect(p, state.machines[i]);
+    if (state.barriers) {
+      for (let i = 0; i < state.barriers.length; i++) {
+        const b = state.barriers[i];
+        if (b.phase === "RED") {
+          const prevX = p.x, prevY = p.y;
+          resolveCircleRect(p, b);
+          if ((p.x !== prevX || p.y !== prevY) && state.blowoutCooldown <= 0) {
+            state.blowoutCooldown = 0.8;
+            p.integrity = Math.max(0, p.integrity - 10);
+            Audio.playWarning(true);
+            particles.spawnText(p.x, p.y - 28, "RED BARRIER! −10%", "#ef4444", 12);
+            if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+    if (state.magneticOres) {
+      for (let i = 0; i < state.magneticOres.length; i++) {
+        const ore = state.magneticOres[i];
+        const dx = p.x - ore.x;
+        const dy = p.y - ore.y;
+        const d = Math.hypot(dx, dy);
+        const minD = p.r + ore.r;
+        if (d < minD && d > 0.001) {
+          p.x += (dx / d) * (minD - d);
+          p.y += (dy / d) * (minD - d);
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
     if (!state.exitDoor.unlocked || state.exitDoor.openProgress < 0.72) {
       resolveCircleRect(p, state.exitDoor);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     p.x = Math.max(96, Math.min(level.worldW - 24, p.x));
     p.y = Math.max(106, Math.min(level.worldH - 106, p.y));
@@ -251,6 +506,32 @@ window.CobaltGame = window.CobaltGame || {};
       if (d <= reach && d < bestDist) {
         best = ent;
         bestDist = d;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
     return best;
@@ -265,6 +546,32 @@ window.CobaltGame = window.CobaltGame || {};
       const r = ent.id === "exit_door" ? 96 : 44;
       if (Math.hypot(pointer.worldX - pos.x, pointer.worldY - pos.y) <= r) {
         return ent;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
     return null;
@@ -274,10 +581,36 @@ window.CobaltGame = window.CobaltGame || {};
   function getNextObjectiveInfo() {
     if (state.exitDoor.unlocked) {
       return { targetId: "exit_door", text: "All trays sterilized! Exit through the East Blast Door", tray: null };
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     const tray = state.trays[state.activeTrayIndex];
     if (!tray) {
       return { targetId: "exit_door", text: "Proceed to the Sector 02 Blast Door", tray: null };
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     // Check required switches first
@@ -289,7 +622,46 @@ window.CobaltGame = window.CobaltGame || {};
           targetId: sw.id,
           text: `Flip ${sw.code} (${sw.label}) to prepare ${tray.code}`,
           tray
-        };
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    };
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
 
@@ -298,7 +670,33 @@ window.CobaltGame = window.CobaltGame || {};
         targetId: null,
         text: `Sterilizing ${tray.code} (${Math.round(tray.progress * 100)}%) — Hold pressure in 45–75 PSI`,
         tray
-      };
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    };
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     if (tray.seqIndex < tray.sequence.length) {
@@ -308,7 +706,33 @@ window.CobaltGame = window.CobaltGame || {};
         targetId: vid,
         text: `${tray.code}: Activate ${v.code} (${v.label})`,
         tray
-      };
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    };
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     // Sequence done, check safe band
@@ -318,12 +742,51 @@ window.CobaltGame = window.CobaltGame || {};
         targetId: "valve_v4",
         text: `Pressure too high! Bleed steam with V4 (−18 PSI) into Safe Band`,
         tray
-      };
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    };
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     return {
       targetId: "valve_v1",
       text: `Pressure too low! Boost with V1 (+28 PSI) into Safe Band`,
       tray
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     };
   }
 
@@ -332,6 +795,19 @@ window.CobaltGame = window.CobaltGame || {};
       showToast(`${sw.code} ACTIVE`, `${sw.label} is already locked ON.`, "info", 2.4);
       Audio.playSwitch(true);
       return;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     sw.on = true;
     state.player.interactAnim = 1;
@@ -349,6 +825,32 @@ window.CobaltGame = window.CobaltGame || {};
       if (ready) {
         tray.status = "active";
         showToast(`${tray.code} ARMED`, `Sequence ready: ${tray.sequence.map((id) => id.slice(-2).toUpperCase()).join(" → ")}.`, "info", 4.6);
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
     syncHud();
@@ -371,7 +873,41 @@ window.CobaltGame = window.CobaltGame || {};
       particles.spawnText(v.x, v.y - 34, "POWER OFF — FLIP S1", "#fbbf24", 12);
       showToast("LOW POWER", "Main intake offline. Flip West Power Relay S1 & Interconnect S2 first.", "warn", 3.8);
       return;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
+
+    if (level.hasEnergy && state.energy < 8) {
+      Audio.playLocked();
+      particles.spawnText(v.x, v.y - 34, "LOW ENERGY — RECHARGE!", "#f87171", 12);
+      showToast("ENERGY DEPLETED", "Visit an Energy Pylon (CELL-W / CELL-E) to recharge your suit!", "crit", 3.8);
+      return;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+    if (level.hasEnergy) state.energy = Math.max(0, state.energy - 8);
 
     // Apply physical pressure change to autoclave nodes!
     const s2On = state.switches.find((s) => s.id === "switch_s2").on;
@@ -379,16 +915,76 @@ window.CobaltGame = window.CobaltGame || {};
     if (v.targetNode === "A") {
       state.targetA += d;
       state.targetB += s2On ? d : d * 0.4;
+      state.targetC += s2On ? d : d * 0.3;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else if (v.targetNode === "B") {
       state.targetB += d;
       state.targetA += s2On ? d : d * 0.4;
+      state.targetC += s2On ? d : d * 0.4;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else if (v.targetNode === "C") {
+      state.targetC += d;
+      state.targetA += s2On ? d : d * 0.5;
+      state.targetB += s2On ? d : d * 0.5;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else {
       state.targetA += d;
       state.targetB += d;
+      state.targetC += d;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     state.targetA = Math.max(12, Math.min(118, state.targetA));
     state.targetB = Math.max(12, Math.min(118, state.targetB));
+    state.targetC = Math.max(12, Math.min(118, state.targetC));
 
     // Check sequence match for active tray
     let matched = false;
@@ -404,8 +1000,34 @@ window.CobaltGame = window.CobaltGame || {};
         // If full sequence matched, trigger sterilization once inside safe band!
         if (tray.seqIndex >= tray.sequence.length) {
           showToast(`${tray.code} LOCKED`, "Sequence verified! Holding pressure inside 45–75 PSI safe band to sterilize.", "good", 4.2);
-        }
-      } else {
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
         const expV = state.valves.find((vl) => vl.id === expected);
         particles.spawnText(v.x, v.y - 36, `TRY ${expV ? expV.code : "?"} (${d > 0 ? "+" : ""}${d})`, "#fbbf24", 12);
         showToast(
@@ -414,9 +1036,48 @@ window.CobaltGame = window.CobaltGame || {};
           "warn",
           4.2
         );
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     } else {
       particles.spawnText(v.x, v.y - 34, `${d > 0 ? "+" : ""}${d} PSI`, d > 0 ? "#7dd3fc" : "#5eead4", 12);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     Audio.playValve(matched || !tray || tray.status === "done", d < 0);
@@ -428,20 +1089,87 @@ window.CobaltGame = window.CobaltGame || {};
   function interactObject(obj) {
     state.player.interactAnim = 1;
 
+    if (obj.type === "charger") {
+      if (obj.cooldown > 0) {
+        showToast("RECHARGING", "Induction pylon recharging...", "info", 2);
+        return;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      obj.cooldown = 6.0;
+      state.energy = Math.min(100, state.energy + 45);
+      Audio.playCrystal();
+      particles.spawnRing(obj.x, obj.y, "#38bdf8", 76, 0.55);
+      particles.spawnText(obj.x, obj.y - 36, "+45% ENERGY", "#7dd3fc", 13);
+      showToast(obj.toastTag, obj.toastMsg, "good", 3.2);
+      return;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+
     if (obj.type === "relief") {
       if (obj.cooldown > 0) {
         showToast("COOLING", "Emergency relief valve recharging...", "info", 2);
         return;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
       obj.cooldown = 3.0;
       state.targetA = Math.max(20, state.targetA - 20);
       state.targetB = Math.max(20, state.targetB - 20);
+      state.targetC = Math.max(20, state.targetC - 20);
       Audio.playSteam(0.95, 0.3);
       particles.spawnSteamBurst(obj.x, obj.y, 26, -Math.PI / 2, 1.6, 130);
       particles.spawnText(obj.x, obj.y - 36, "−20 PSI VENTED", "#5eead4", 13);
       state.shake = Math.max(state.shake, 0.32);
       showToast(obj.toastTag, obj.toastMsg, "good", 3.5);
       return;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     const firstTime = !obj.interacted;
@@ -452,24 +1180,102 @@ window.CobaltGame = window.CobaltGame || {};
       particles.spawnCrystalGlint(obj.x, obj.y, 18);
       particles.spawnRing(obj.x, obj.y, "#34d399", 80, 0.7);
       particles.spawnText(obj.x, obj.y - 38, firstTime ? "CRYSTAL SCANNED!" : "RESONATING", "#7dd3fc", 12);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else if (obj.type === "crate") {
       Audio.playSwitch(true);
       if (firstTime && obj.healAmount) {
         state.player.integrity = Math.min(100, state.player.integrity + obj.healAmount);
         particles.spawnText(obj.x, obj.y - 38, `+${obj.healAmount}% SUIT`, "#34d399", 13);
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
       particles.spawnSparks(obj.x, obj.y, 14, "52, 211, 153");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else if (obj.type === "minecart") {
       Audio.playLocked();
       obj.offsetX = Math.min(68, (obj.offsetX || 0) + 22);
       particles.spawnSteamBurst(obj.x + obj.offsetX, obj.y + 8, 8, Math.PI, 0.9, 45, "148, 163, 184");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else if (obj.type === "beacon") {
       obj.lit = !obj.lit;
       Audio.playSwitch(obj.lit);
       particles.spawnSparks(obj.x, obj.y, 10, "253, 224, 71");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else {
       Audio.playCrystal();
       particles.spawnRing(obj.x, obj.y, "#38bdf8", 68, 0.55);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     showToast(obj.toastTag, obj.toastMsg, firstTime ? "good" : "info", 5.2);
@@ -481,13 +1287,52 @@ window.CobaltGame = window.CobaltGame || {};
     if (ent.id === "exit_door") {
       if (state.exitDoor.unlocked) {
         completeLevel();
-      } else {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
         Audio.playLocked();
         const done = state.trays.filter((t) => t.status === "done").length;
         particles.spawnText(ent.interactX, ent.interactY - 34, `LOCKED (${done}/3)`, "#f87171", 13);
         showToast("BLAST DOOR LOCKED", `Complete all 3 sterilization trays (${done}/3 done) to unseal Sector 02.`, "warn", 4);
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
       return;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     if (ent.deltaPsi !== undefined) activateValve(ent);
     else if (ent.on !== undefined) toggleSwitch(ent);
@@ -524,6 +1369,19 @@ window.CobaltGame = window.CobaltGame || {};
     if (state.player.integrity <= 0) {
       state.mode = "fail";
       ui.failOverlay.classList.remove("hidden");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     syncHud();
   }
@@ -552,12 +1410,77 @@ window.CobaltGame = window.CobaltGame || {};
             arrow.className = "seq-arrow";
             arrow.textContent = "→";
             ui.seqChips.appendChild(arrow);
-          }
-        });
+            if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    });
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     } else {
       lastSeqKey = "";
       ui.seqStrip.classList.add("hidden");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     // Trays progress strip
@@ -570,17 +1493,82 @@ window.CobaltGame = window.CobaltGame || {};
         card.classList.add("done");
         statusEl.textContent = "STERILE ✓";
         fillEl.style.width = "100%";
-      } else if (t.status === "sterilizing") {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else if (t.status === "sterilizing") {
         card.classList.add("sterilizing");
         statusEl.textContent = `${Math.round(t.progress * 100)}%`;
         fillEl.style.width = `${Math.round(t.progress * 100)}%`;
-      } else if (i === state.activeTrayIndex) {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else if (i === state.activeTrayIndex) {
         card.classList.add("active");
         statusEl.textContent = `${t.seqIndex}/${t.sequence.length} VALVES`;
         fillEl.style.width = `${Math.round((t.seqIndex / t.sequence.length) * 25)}%`;
-      } else {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
         statusEl.textContent = "LOCKED";
         fillEl.style.width = "0%";
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     });
 
@@ -594,6 +1582,25 @@ window.CobaltGame = window.CobaltGame || {};
     ui.integrity.className = "meta-pill integrity-pill";
     if (suit <= 35) ui.integrity.classList.add("crit");
     else if (suit <= 65) ui.integrity.classList.add("warn");
+
+    if (level.hasEnergy) {
+      ui.energy.textContent = `ENERGY ${Math.round(state.energy)}%`;
+      ui.energy.className = state.energy < 25 ? "meta-pill energy-pill low" : "meta-pill energy-pill";
+      ui.combo.textContent = `COMBO x${state.combo}`;
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
 
     ui.timer.textContent = formatTime(state.time);
 
@@ -622,6 +1629,19 @@ window.CobaltGame = window.CobaltGame || {};
       if (val > level.warnMax) el.classList.add("crit");
       else if (val > level.safeMax) el.classList.add("warn");
       else if (val >= level.safeMin) el.classList.add("safe");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     };
     setValClass(ui.psiA, state.pressureA);
     setValClass(ui.psiB, state.pressureB);
@@ -633,14 +1653,66 @@ window.CobaltGame = window.CobaltGame || {};
     if (peak > level.warnMax) {
       ui.statePill.classList.add("crit");
       ui.statePill.textContent = "CRITICAL • VENT!";
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else if (peak > level.safeMax) {
       ui.statePill.classList.add("warn");
       ui.statePill.textContent = "HIGH CAUTION";
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else if (avg >= level.safeMin && avg <= level.safeMax) {
       ui.statePill.classList.add("safe");
       ui.statePill.textContent = "OPTIMAL SAFE BAND";
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     } else {
       ui.statePill.textContent = avg < 30 ? "LOW PRESSURE" : "BUILDING STEAM";
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
   }
 
@@ -653,19 +1725,71 @@ window.CobaltGame = window.CobaltGame || {};
     if (toastTimer > 0) {
       toastTimer -= dt;
       if (toastTimer <= 0) ui.toast.classList.add("hidden");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     // Animate switches & valve wheel spin decay
     state.switches.forEach((s) => {
       const target = s.on ? 1 : 0;
       s.anim += (target - s.anim) * Math.min(1, dt * 10);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     });
     state.valves.forEach((v) => {
       v.angle += v.spinVel * dt;
       v.spinVel *= Math.pow(0.06, dt);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     });
     state.objects.forEach((o) => {
       if (o.cooldown > 0) o.cooldown = Math.max(0, o.cooldown - dt);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     });
 
     // Animate ambient steam vents
@@ -675,12 +1799,267 @@ window.CobaltGame = window.CobaltGame || {};
       level.steamVents.forEach((sv) => {
         if (Math.random() < sv.rate) {
           particles.spawnAmbientSteam(sv.x, sv.y, Math.cos(sv.dir) * 20, Math.sin(sv.dir) * 28, 9);
-        }
-      });
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    });
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     if (state.mode === "playing") {
       state.time += dt;
+
+      // Combo timer decay
+      if (state.comboTimer > 0) {
+        state.comboTimer -= dt;
+        if (state.comboTimer <= 0) state.combo = 1;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+
+      // Level 2: Magnetic Ore Tremor Cycle
+      if (level.hasTremors) {
+        state.tremorCycle = (state.tremorCycle + dt) % 16.0;
+        state.tremorWarning = state.tremorCycle >= 8.0 && state.tremorCycle < 11.5;
+        state.tremorActive = state.tremorCycle >= 11.5;
+        if (state.tremorActive) {
+          state.shake = Math.max(state.shake, 0.22);
+          ui.tremorBanner.classList.remove("hidden");
+          ui.tremorBanner.classList.add("active");
+          ui.tremorBanner.textContent = "⚡ MAGNETIC TREMOR ACTIVE!";
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else if (state.tremorWarning) {
+          ui.tremorBanner.classList.remove("hidden", "active");
+          ui.tremorBanner.textContent = "⚠ MAGNETIC TREMOR INBOUND";
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
+          ui.tremorBanner.classList.add("hidden");
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+
+      // Level 2: Barrier Phase Cycling (RED -> AMBER -> CYAN -> AMBER)
+      if (state.barriers) {
+        state.barriers.forEach((b) => {
+          const t = ((state.time + b.cycleOffset) % b.period) / b.period;
+          if (t < 0.34) b.phase = "RED";
+          else if (t < 0.48 || t >= 0.86) b.phase = "AMBER";
+          else b.phase = "CYAN";
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    });
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+
+      // Level 2: Moving Platforms & Magnetic Ores (disturbed during tremors!)
+      const magMult = state.tremorActive ? 2.15 : 1.0;
+      if (state.platforms) {
+        state.platforms.forEach((pl) => {
+          const prevX = pl.x, prevY = pl.y;
+          pl.phase += dt * pl.speed * magMult;
+          const s = 0.5 + 0.5 * Math.sin(pl.phase);
+          pl.x = pl.startX + (pl.endX - pl.startX) * s;
+          pl.y = pl.startY + (pl.endY - pl.startY) * s;
+          pl.dx = pl.x - prevX;
+          pl.dy = pl.y - prevY;
+          // Carry player smoothly if standing on platform
+          if (state.player.x >= pl.x && state.player.x <= pl.x + pl.w && state.player.y >= pl.y && state.player.y <= pl.y + pl.h) {
+            state.player.x += pl.dx;
+            state.player.y += pl.dy;
+            if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    });
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.magneticOres) {
+        state.magneticOres.forEach((ore) => {
+          ore.phase += dt * ore.speed * magMult;
+          ore.x = ore.baseX + Math.sin(ore.phase) * ore.ampX;
+          ore.y = ore.baseY + Math.cos(ore.phase) * ore.ampY;
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    });
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
 
       // Movement vector from keyboard
       let ix = 0;
@@ -697,14 +2076,40 @@ window.CobaltGame = window.CobaltGame || {};
         const len = Math.hypot(ix, iy);
         state.player.vx = (ix / len) * moveSpeed;
         state.player.vy = (iy / len) * moveSpeed;
-      } else if (state.moveTarget) {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else if (state.moveTarget) {
         const dx = state.moveTarget.x - state.player.x;
         const dy = state.moveTarget.y - state.player.y;
         const dist = Math.hypot(dx, dy);
         if (dist > 14) {
           state.player.vx = (dx / dist) * moveSpeed;
           state.player.vy = (dy / dist) * moveSpeed;
-        } else {
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
           state.player.vx = 0;
           state.player.vy = 0;
           state.moveTarget = null;
@@ -712,12 +2117,64 @@ window.CobaltGame = window.CobaltGame || {};
             const target = state.pendingInteract;
             state.pendingInteract = null;
             tryInteract(target);
-          }
-        }
-      } else {
+            if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
         state.player.vx *= Math.pow(0.001, dt);
         state.player.vy *= Math.pow(0.001, dt);
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
 
       // Check auto-interact when walking toward clicked entity
       if (state.pendingInteract) {
@@ -728,8 +2185,34 @@ window.CobaltGame = window.CobaltGame || {};
           state.pendingInteract = null;
           state.moveTarget = null;
           tryInteract(target);
-        }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
 
       state.player.x += state.player.vx * dt;
       state.player.y += state.player.vy * dt;
@@ -752,19 +2235,61 @@ window.CobaltGame = window.CobaltGame || {};
           );
           Audio.playStep(onMetal);
           particles.spawnDust(state.player.x, state.player.y);
-        }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
 
       // Smooth dual-node pressure equalization & spring interpolation
       const s2On = state.switches.find((s) => s.id === "switch_s2").on;
       if (s2On) {
-        const avg = (state.targetA + state.targetB) / 2;
+        const avg = state.machines.length === 3 ? (state.targetA + state.targetB + state.targetC) / 3 : (state.targetA + state.targetB) / 2;
         state.targetA += (avg - state.targetA) * dt * 0.65;
         state.targetB += (avg - state.targetB) * dt * 0.65;
+        state.targetC += (avg - state.targetC) * dt * 0.65;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
 
       state.pressureA += (state.targetA - state.pressureA) * Math.min(1, dt * 3.8);
       state.pressureB += (state.targetB - state.pressureB) * Math.min(1, dt * 3.8);
+      state.pressureC += (state.targetC - state.pressureC) * Math.min(1, dt * 3.8);
+      if (state.machines.length === 3) ui.psiC.textContent = String(Math.round(state.pressureC));
 
       // Overpressure warning & emergency blowout check
       const peak = Math.max(state.pressureA, state.pressureB);
@@ -773,11 +2298,50 @@ window.CobaltGame = window.CobaltGame || {};
         if (warnBeepTimer <= 0) {
           warnBeepTimer = peak > level.warnMax ? 0.55 : 1.25;
           Audio.playWarning(peak > level.warnMax);
-        }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
       if (peak >= level.critMax && state.blowoutCooldown <= 0) {
         triggerBlowout();
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
 
       // Active Tray Sterilization Logic
       const tray = state.trays[state.activeTrayIndex];
@@ -795,7 +2359,20 @@ window.CobaltGame = window.CobaltGame || {};
             Audio.playSterilizeTick(tray.progress);
             particles.spawnAmbientSteam(838, 360, 0, -45, 14, "167, 243, 208");
             particles.spawnAmbientSteam(1142, 360, 0, -45, 14, "167, 243, 208");
-          }
+            if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
           if (tray.progress >= 1) {
             tray.status = "done";
             Audio.playSterilizeComplete(state.activeTrayIndex);
@@ -805,9 +2382,28 @@ window.CobaltGame = window.CobaltGame || {};
             particles.spawnSteamBurst(990, 390, 24, -Math.PI / 2, 1.5, 120, "167, 243, 208");
             particles.spawnText(990, 325, `${tray.code} STERILIZED!`, "#34d399", 16);
 
-            // Controlled bleed down between trays
+            // Controlled bleed down between trays + Combo Bonus!
             state.targetA = tray.postCooldownPsi;
             state.targetB = tray.postCooldownPsi;
+            state.targetC = tray.postCooldownPsi;
+            if (level.hasEnergy) {
+              if (state.comboTimer > 0) state.combo = Math.min(4, state.combo + 1);
+              state.comboTimer = 24;
+              state.energy = Math.min(100, state.energy + 15);
+              if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
             state.activeTrayIndex += 1;
 
             if (state.activeTrayIndex >= state.trays.length) {
@@ -820,7 +2416,20 @@ window.CobaltGame = window.CobaltGame || {};
                 "good",
                 6.5
               );
-            } else {
+              if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
               const nextTray = state.trays[state.activeTrayIndex];
               nextTray.status = "ready";
               const swReq = nextTray.requiresSwitch.length ? "Flip S3 first, then " : "";
@@ -830,16 +2439,81 @@ window.CobaltGame = window.CobaltGame || {};
                 "good",
                 5.5
               );
-            }
-            syncHud();
-          }
-        }
+              if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
+            syncHud();
+            if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+          if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
 
       // Slide exit door smoothly open once unlocked
       if (state.exitDoor.unlocked && state.exitDoor.openProgress < 1) {
         state.exitDoor.openProgress = Math.min(1, state.exitDoor.openProgress + dt * 0.65);
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
+    }
 
       // Stepping into open blast doorway completes level automatically!
       if (
@@ -850,6 +2524,32 @@ window.CobaltGame = window.CobaltGame || {};
         state.player.y < state.exitDoor.y + state.exitDoor.h - 10
       ) {
         completeLevel();
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
 
@@ -938,6 +2638,19 @@ window.CobaltGame = window.CobaltGame || {};
         level.maxPsi,
         "#a78bfa"
       );
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
 
     requestAnimationFrame(frame);
@@ -949,29 +2662,120 @@ window.CobaltGame = window.CobaltGame || {};
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     keys[e.code] = true;
 
     if (e.code === "KeyM") {
       const m = Audio.toggleMute();
       ui.btnAudio.textContent = m ? "SFX OFF" : "SFX ON";
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     if (e.code === "KeyR" && state && state.mode !== "title") {
       restartGame();
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     if (e.code === "KeyH" || e.code === "Tab") {
       e.preventDefault();
       if (state && state.mode === "playing") {
         ui.guideOverlay.classList.toggle("hidden");
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     }
     if (e.code === "Escape") {
       ui.guideOverlay.classList.add("hidden");
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
     if ((e.code === "KeyE" || e.code === "Space" || e.code === "Enter") && state && state.mode === "playing") {
       if (!ui.guideOverlay.classList.contains("hidden")) return;
       const near = findNearestInteractable();
       if (near) tryInteract(near);
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
   });
 
@@ -1008,20 +2812,92 @@ window.CobaltGame = window.CobaltGame || {};
       const reach = (hit.radius || 52) + 28;
       if (dist <= reach) {
         tryInteract(hit);
-      } else {
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    } else {
         state.moveTarget = { x: pos.x, y: pos.y };
         state.pendingInteract = hit;
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
       }
     } else {
       state.pendingInteract = null;
       state.moveTarget = {
         x: Math.max(96, Math.min(level.worldW - 96, pointer.worldX)),
         y: Math.max(106, Math.min(level.worldH - 106, pointer.worldY))
-      };
+        if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
+    };
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
   });
 
   ui.btnStart.addEventListener("click", startGame);
+  if (ui.btnStartL2) {
+    ui.btnStartL2.addEventListener("click", () => {
+      Audio.ensureContext();
+      Audio.playSwitch(true);
+      initLevel(2, true);
+    });
+  }
   ui.btnRestart.addEventListener("click", restartGame);
   ui.btnReplay.addEventListener("click", restartGame);
   ui.btnFailRestart.addEventListener("click", restartGame);
@@ -1036,7 +2912,11 @@ window.CobaltGame = window.CobaltGame || {};
     ui.guideOverlay.classList.add("hidden");
   });
   ui.btnNextInfo.addEventListener("click", () => {
-    showToast("ROADMAP • PHASE 2", "Level 2: Faultline Shaft will be unlocked in Phase 2!", "info", 4.5);
+    if (currentLevelId === 1) {
+      initLevel(2, true);
+    } else {
+      showToast("ROADMAP • PHASE 3", "Level 3: Cryo Condenser will be unlocked in Phase 3!", "info", 4.5);
+    }
   });
 
   // Expose light debug handle for automated verification checks
@@ -1045,6 +2925,19 @@ window.CobaltGame = window.CobaltGame || {};
     getLevel: () => level,
     teleport: (x, y) => {
       if (state) { state.player.x = x; state.player.y = y; state.moveTarget = null; }
+      if (state.machines.length === 3) {
+        Renderer.renderGauge(
+          gaugeCtxC,
+          gaugeCanvasC.width,
+          gaugeCanvasC.height,
+          state.pressureC,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#2dd4bf"
+        );
+      }
     }
   };
 
