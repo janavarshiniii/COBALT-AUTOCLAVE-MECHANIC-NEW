@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cobalt Autoclave Mechanic — Level 1: The Forgotten Mine</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <!-- Full-screen landscape gameplay canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Subtle vignette & CRT scanline accent -->
+    <div class="screen-atmosphere" aria-hidden="true"></div>
+
+    <!-- Top-left: Mission Objectives & Level Badge -->
+    <header id="hud-objectives" class="hud-panel hidden">
+      <div class="hud-header-row">
+        <span class="level-badge">SECTOR 01</span>
+        <span class="level-title">THE FORGOTTEN MINE</span>
+      </div>
+      <div id="objective-primary" class="objective-primary">
+        <span class="obj-pulse"></span>
+        <span id="objective-text">Engage Power Relay S1 &amp; Node Interconnect S2</span>
+      </div>
+      <div id="sequence-strip" class="sequence-strip hidden">
+        <span class="seq-label">SEQ:</span>
+        <div id="sequence-chips" class="sequence-chips"></div>
+      </div>
+      <div class="meta-row">
+        <span id="hud-scans" class="meta-pill" title="Interactive objects scanned">LOGS 0/6</span>
+        <span id="hud-integrity" class="meta-pill integrity-pill" title="Suit Pressure Integrity">SUIT 100%</span>
+        <span id="hud-timer" class="meta-pill">00:00</span>
+      </div>
+    </header>
+
+    <!-- Top-center: Tray Sterilization Progress Strip -->
+    <section id="hud-trays" class="hud-panel hidden" aria-label="Sterilization Trays">
+      <div class="tray-slot" id="tray-card-0">
+        <div class="tray-top">
+          <span class="tray-name">TRAY 01</span>
+          <span class="tray-status" id="tray-status-0">STANDBY</span>
+        </div>
+        <div class="tray-sub">Core Sample A-1</div>
+        <div class="tray-bar-track"><div class="tray-bar-fill" id="tray-fill-0"></div></div>
+      </div>
+      <div class="tray-slot" id="tray-card-1">
+        <div class="tray-top">
+          <span class="tray-name">TRAY 02</span>
+          <span class="tray-status" id="tray-status-1">LOCKED</span>
+        </div>
+        <div class="tray-sub">Drill Head B-2</div>
+        <div class="tray-bar-track"><div class="tray-bar-fill" id="tray-fill-1"></div></div>
+      </div>
+      <div class="tray-slot" id="tray-card-2">
+        <div class="tray-top">
+          <span class="tray-name">TRAY 03</span>
+          <span class="tray-status" id="tray-status-2">LOCKED</span>
+        </div>
+        <div class="tray-sub">Bio-Sensor C-3</div>
+        <div class="tray-bar-track"><div class="tray-bar-fill" id="tray-fill-2"></div></div>
+      </div>
+    </section>
+
+    <!-- Top-right: Controls & Compact Mini-Map -->
+    <aside id="hud-right" class="hidden">
+      <div class="hud-controls">
+        <button id="btn-audio" class="hud-btn" title="Toggle Sound (M)">SFX ON</button>
+        <button id="btn-hint" class="hud-btn" title="Toggle Guide Overlay (H)">GUIDE</button>
+        <button id="btn-restart" class="hud-btn danger-btn" title="Instant Restart (R)">RESTART</button>
+      </div>
+      <div id="minimap-panel" class="hud-panel">
+        <div class="minimap-header">
+          <span>RADAR MAP</span>
+          <span id="minimap-zone">ENTRY BAY</span>
+        </div>
+        <canvas id="minimapCanvas" width="220" height="126"></canvas>
+        <div class="minimap-legend">
+          <span><i class="dot dot-player"></i>YOU</span>
+          <span><i class="dot dot-valve"></i>VALVE</span>
+          <span><i class="dot dot-switch"></i>SWITCH</span>
+          <span><i class="dot dot-exit"></i>EXIT</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom-center: Dual-Node Autoclave Pressure Gauge Console -->
+    <section id="hud-pressure" class="hud-panel hidden" aria-label="Pressure Telemetry">
+      <div class="gauge-block">
+        <canvas id="gaugeCanvasA" width="128" height="74"></canvas>
+        <div class="gauge-readout">
+          <span class="gauge-label">NODE A</span>
+          <span class="gauge-value" id="psi-value-a">20</span>
+          <span class="gauge-unit">PSI</span>
+        </div>
+      </div>
+      <div class="pressure-center">
+        <div class="band-pill" id="pressure-state-pill">COLD IDLE</div>
+        <div class="safe-band-meter">
+          <div class="meter-zone zone-low"></div>
+          <div class="meter-zone zone-safe"></div>
+          <div class="meter-zone zone-warn"></div>
+          <div class="meter-zone zone-crit"></div>
+          <div class="meter-marker" id="meter-marker-a" title="Node A Pressure"></div>
+          <div class="meter-marker marker-b" id="meter-marker-b" title="Node B Pressure"></div>
+        </div>
+        <div class="band-scale">
+          <span>0</span>
+          <span class="safe-text">SAFE 45–75 PSI</span>
+          <span>120</span>
+        </div>
+      </div>
+      <div class="gauge-block">
+        <canvas id="gaugeCanvasB" width="128" height="74"></canvas>
+        <div class="gauge-readout">
+          <span class="gauge-label">NODE B</span>
+          <span class="gauge-value" id="psi-value-b">20</span>
+          <span class="gauge-unit">PSI</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom-left: Compact Toast / Lore Log & Control Prompt -->
+    <div id="hud-toast" class="hud-panel toast-panel hidden">
+      <div class="toast-tag" id="toast-tag">SYSTEM</div>
+      <div class="toast-body" id="toast-body"></div>
+    </div>
+
+    <div id="hud-keyhint" class="keyhint hidden">
+      <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> / <kbd>CLICK</kbd> Move</span>
+      <span><kbd>E</kbd> / <kbd>SPACE</kbd> / <kbd>CLICK</kbd> Interact</span>
+      <span><kbd>R</kbd> Restart</span>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="overlay-card title-card">
+        <div class="eyebrow">DEEP-CRUST INDUSTRIAL SURVIVAL • 5-SECTOR EXPEDITION</div>
+        <h1>COBALT AUTOCLAVE<br /><span>MECHANIC</span></h1>
+        <div class="sector-pill">PHASE 1 — LEVEL 1: THE FORGOTTEN MINE</div>
+        <p class="title-desc">
+          Restore power to the twin cobalt-alloy autoclave nodes deep beneath the basalt crust.
+          Route steam valves in sequence, hold pressure inside the safe band, sterilize all three
+          recovery trays, and unseal the blast exit door.
+        </p>
+
+        <div class="roadmap-strip">
+          <div class="roadmap-node active"><strong>L1</strong> Forgotten Mine</div>
+          <div class="roadmap-node"><strong>L2</strong> Faultline Shaft</div>
+          <div class="roadmap-node"><strong>L3</strong> Cryo Condenser</div>
+          <div class="roadmap-node"><strong>L4</strong> Core Refinery</div>
+          <div class="roadmap-node"><strong>L5</strong> Deep Mantle</div>
+        </div>
+
+        <button id="btn-start" class="primary-btn">
+          <span>ENTER SECTOR 01</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+
+        <div class="controls-preview">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>E</kbd> / <kbd>Space</kbd> Operate</span>
+          <span><kbd>Mouse</kbd> Click to Walk &amp; Use</span>
+          <span><kbd>M</kbd> Sound</span>
+          <span><kbd>R</kbd> Instant Restart</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Guide / Valve Reference Drawer -->
+    <div id="overlay-guide" class="overlay guide-overlay hidden">
+      <div class="overlay-card guide-card">
+        <div class="guide-header">
+          <h2>AUTOCLAVE FIELD MANUAL — LEVEL 1</h2>
+          <button id="btn-close-guide" class="hud-btn">CLOSE</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-col">
+            <h3>STEAM VALVE RATINGS</h3>
+            <ul>
+              <li><strong class="c-cyan">V1 • Intake Feed</strong> — +28 PSI (Primary steam surge)</li>
+              <li><strong class="c-amber">V2 • Bypass Feed</strong> — +22 PSI (Secondary line to Node B)</li>
+              <li><strong class="c-violet">V3 • Cross-Feed</strong> — +12 PSI (Equalizes Node A &amp; B)</li>
+              <li><strong class="c-teal">V4 • Bleed Vent</strong> — −18 PSI (Dumps excess steam safely)</li>
+            </ul>
+          </div>
+          <div class="guide-col">
+            <h3>STERILIZATION SEQUENCES</h3>
+            <ul>
+              <li><strong>Setup:</strong> Flip <b>S1</b> (West Relay) &amp; <b>S2</b> (Interconnect)</li>
+              <li><strong>Tray 01 (Core A-1):</strong> V1 → V3</li>
+              <li><strong>Tray 02 (Drill B-2):</strong> Flip <b>S3</b> → V2 → V3 → V4</li>
+              <li><strong>Tray 03 (Sensor C-3):</strong> V1 → V2 → V4 → V3</li>
+            </ul>
+          </div>
+        </div>
+        <p class="guide-foot">Keep pressure inside the <strong>45–75 PSI emerald band</strong> to run each sterilization cycle. Going above 98 PSI triggers an emergency blowout and damages suit integrity. Inspect glowing crystals, crates, and terminals for bonus logs!</p>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="overlay-victory" class="overlay hidden">
+      <div class="overlay-card victory-card">
+        <div class="eyebrow success-text">BLAST DOOR UNSEALED — EXTRACTION READY</div>
+        <h2>LEVEL 1 COMPLETE</h2>
+        <div class="sector-pill">THE FORGOTTEN MINE SECURED</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">CLEAR TIME</span>
+            <span class="stat-val" id="vic-time">00:00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">TRAYS</span>
+            <span class="stat-val success-text">3 / 3</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LOGS SCANNED</span>
+            <span class="stat-val" id="vic-scans">0 / 6</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SUIT INTEGRITY</span>
+            <span class="stat-val" id="vic-suit">100%</span>
+          </div>
+        </div>
+        <p class="title-desc">
+          All three cobalt-alloy trays sterilized cleanly. The eastern lift lock is open and Sector 02:
+          <strong>Faultline Shaft</strong> stands ready for the next phase.
+        </p>
+        <div class="victory-actions">
+          <button id="btn-replay" class="primary-btn">REPLAY LEVEL 1</button>
+          <button id="btn-next-info" class="secondary-btn">LEVEL 2 (PHASE 2)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Failure / Suit Breached Overlay -->
+    <div id="overlay-fail" class="overlay hidden">
+      <div class="overlay-card fail-card">
+        <div class="eyebrow danger-text">CATASTROPHIC OVERPRESSURE</div>
+        <h2>SUIT BREACHED</h2>
+        <p class="title-desc">
+          Excessive steam blowouts overwhelmed your pressure suit integrity. Remember to watch the
+          pressure gauge safe band (45–75 PSI) and use <strong>V4 Bleed Vent</strong> or the
+          <strong>Emergency Vent</strong> when pressure spikes.
+        </p>
+        <button id="btn-fail-restart" class="primary-btn">INSTANT RESTART</button>
+      </div>
+    </div>
+
+    <!-- Rotate prompt for narrow portrait windows -->
+    <div id="rotate-hint" class="rotate-hint">
+      <span>Best experienced in full-screen landscape orientation</span>
+    </div>
+  </div>
+
+  <!-- Clean modular JavaScript architecture -->
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/level1.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
