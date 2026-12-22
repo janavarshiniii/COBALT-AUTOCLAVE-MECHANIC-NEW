@@ -73,6 +73,8 @@ window.CobaltGame = window.CobaltGame || {};
     setVolume: document.getElementById("set-volume"),
     setFullscreen: document.getElementById("set-fullscreen"),
     btnPause: document.getElementById("btn-pause"),
+    btnHudHome: document.getElementById("btn-hud-home"),
+    btnPauseHome: document.getElementById("btn-pause-home"),
     btnPauseHowto: document.getElementById("btn-pause-howto"),
     btnPauseSettings: document.getElementById("btn-pause-settings"),
     btnShake: document.getElementById("btn-shake"),
@@ -253,6 +255,11 @@ window.CobaltGame = window.CobaltGame || {};
   }
 
   function goToMainMenu() {
+    initLevel(1, false);
+  }
+
+  function goToHomepage() {
+    if (ui.homeOverlay) ui.homeOverlay.classList.remove("dismissed", "hidden");
     initLevel(1, false);
   }
 
@@ -1227,6 +1234,8 @@ window.CobaltGame = window.CobaltGame || {};
   if (ui.btnPauseHowto) ui.btnPauseHowto.addEventListener("click", () => ui.howtoOverlay.classList.remove("hidden"));
   if (ui.btnPauseSettings) ui.btnPauseSettings.addEventListener("click", () => ui.settingsOverlay.classList.remove("hidden"));
   if (ui.btnPause) ui.btnPause.addEventListener("click", togglePause);
+  if (ui.btnHudHome) ui.btnHudHome.addEventListener("click", goToHomepage);
+  if (ui.btnPauseHome) ui.btnPauseHome.addEventListener("click", goToHomepage);
   if (ui.btnShake) ui.btnShake.addEventListener("click", () => {
     screenShakeEnabled = !screenShakeEnabled;
     if (!screenShakeEnabled && state) state.shake = 0;
