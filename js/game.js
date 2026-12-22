@@ -48,6 +48,7 @@ window.CobaltGame = window.CobaltGame || {};
     toastTag: document.getElementById("toast-tag"),
     toastBody: document.getElementById("toast-body"),
     titleOverlay: document.getElementById("overlay-title"),
+    tutorialOverlay: document.getElementById("overlay-tutorial"),
     guideOverlay: document.getElementById("overlay-guide"),
     pauseOverlay: document.getElementById("overlay-pause"),
     victoryOverlay: document.getElementById("overlay-victory"),
@@ -58,6 +59,8 @@ window.CobaltGame = window.CobaltGame || {};
     btnStartL4: document.getElementById("btn-start-l4"),
     btnStartL5: document.getElementById("btn-start-l5"),
     btnPause: document.getElementById("btn-pause"),
+    btnShake: document.getElementById("btn-shake"),
+    btnCloseTutorial: document.getElementById("btn-close-tutorial"),
     btnResume: document.getElementById("btn-resume"),
     btnPauseRestart: document.getElementById("btn-pause-restart"),
     btnPauseMenu: document.getElementById("btn-pause-menu"),
@@ -94,6 +97,8 @@ window.CobaltGame = window.CobaltGame || {};
   let steamTimer = 0;
   let lastSeqKey = "";
   let currentLevelId = 1;
+  let screenShakeEnabled = true;
+  let tutorialShown = false;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -208,7 +213,11 @@ window.CobaltGame = window.CobaltGame || {};
     setHudVisible(startImmediately);
     if (startImmediately) {
       ui.titleOverlay.classList.add("hidden");
-      showToast(`SECTOR 0${levelNum}: ${level.name}`, "Engage power relays and balance the autoclave system.", "info", 5.0);
+      if (!tutorialShown && ui.tutorialOverlay) {
+        tutorialShown = true;
+        ui.tutorialOverlay.classList.remove("hidden");
+      }
+      showToast(`SECTOR 0${levelNum}: ${level.name}`, "Follow the glowing yellow arrow to your first objective.", "info", 5.0);
     } else {
       ui.titleOverlay.classList.remove("hidden");
     }
@@ -811,11 +820,12 @@ window.CobaltGame = window.CobaltGame || {};
       }
 
       if (level.hasTremors) {
+        const prevActive = state.tremorActive;
         state.tremorCycle = (state.tremorCycle + dt) % 16.0;
         state.tremorWarning = state.tremorCycle >= 8.0 && state.tremorCycle < 11.5;
         state.tremorActive = state.tremorCycle >= 11.5;
         if (state.tremorActive) {
-          state.shake = Math.max(state.shake, 0.22);
+          if (!prevActive && screenShakeEnabled) state.shake = 0.75;
           ui.tremorBanner.classList.remove("hidden");
           ui.tremorBanner.classList.add("active");
           ui.tremorBanner.textContent = "⚡ MAGNETIC TREMOR ACTIVE!";
@@ -1126,6 +1136,14 @@ window.CobaltGame = window.CobaltGame || {};
   if (ui.btnStartL4) ui.btnStartL4.addEventListener("click", () => startLevel(4));
   if (ui.btnStartL5) ui.btnStartL5.addEventListener("click", () => startLevel(5));
   if (ui.btnPause) ui.btnPause.addEventListener("click", togglePause);
+  if (ui.btnShake) ui.btnShake.addEventListener("click", () => {
+    screenShakeEnabled = !screenShakeEnabled;
+    if (!screenShakeEnabled && state) state.shake = 0;
+    ui.btnShake.textContent = screenShakeEnabled ? "SHAKE ON" : "SHAKE OFF";
+  });
+  if (ui.btnCloseTutorial) ui.btnCloseTutorial.addEventListener("click", () => {
+    ui.tutorialOverlay.classList.add("hidden");
+  });
   if (ui.btnResume) ui.btnResume.addEventListener("click", togglePause);
   if (ui.btnPauseRestart) ui.btnPauseRestart.addEventListener("click", restartGame);
   if (ui.btnPauseMenu) ui.btnPauseMenu.addEventListener("click", goToMainMenu);

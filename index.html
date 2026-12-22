@@ -97,7 +97,8 @@
     <!-- Top-right: Controls & Compact Mini-Map -->
     <aside id="hud-right" class="hidden">
       <div class="hud-controls">
-        <button id="btn-pause" class="hud-btn" title="Pause / Resume (P)">PAUSE</button>
+        <button id="btn-pause" class="hud-btn" title="Pause / Resume (ESC)">PAUSE</button>
+        <button id="btn-shake" class="hud-btn" title="Toggle Screen Shake">SHAKE ON</button>
         <button id="btn-audio" class="hud-btn" title="Toggle Sound (M)">SFX ON</button>
         <button id="btn-hint" class="hud-btn" title="Toggle Guide Overlay (H)">GUIDE</button>
         <button id="btn-restart" class="hud-btn danger-btn" title="Instant Restart (R)">RESTART</button>
@@ -225,6 +226,40 @@
           <span><kbd>Mouse</kbd> Click to Walk &amp; Use</span>
           <span><kbd>M</kbd> Sound</span>
           <span><kbd>R</kbd> Instant Restart</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Beginner Tutorial Overlay -->
+    <div id="overlay-tutorial" class="overlay hidden">
+      <div class="overlay-card guide-card">
+        <div class="guide-header">
+          <h2>HOW TO PLAY — QUICK START</h2>
+          <button id="btn-close-tutorial" class="primary-btn">START MISSION</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-col">
+            <h3>CONTROLS</h3>
+            <ul>
+              <li><strong>W / UP ARROW</strong> = Move Up</li>
+              <li><strong>S / DOWN ARROW</strong> = Move Down</li>
+              <li><strong>A / LEFT ARROW</strong> = Move Left</li>
+              <li><strong>D / RIGHT ARROW</strong> = Move Right</li>
+              <li><strong>E / SPACE</strong> = Interact with valves &amp; machinery</li>
+              <li><strong>ESC</strong> = Pause / Resume the game</li>
+            </ul>
+          </div>
+          <div class="guide-col">
+            <h3>STEP-BY-STEP GUIDE</h3>
+            <ul>
+              <li><strong>1. Move:</strong> Walk to the glowing yellow arrow target.</li>
+              <li><strong>2. Power Up:</strong> Press <b>E</b> or <b>SPACE</b> on Switches (S1, S2).</li>
+              <li><strong>3. Valves:</strong> Activate highlighted valves in sequence.</li>
+              <li><strong>4. Pressure Gauge:</strong> Keep PSI inside the <b>45–75 green band</b>.</li>
+              <li><strong>5. Sterilize:</strong> Hold safe pressure until trays hit 100%.</li>
+              <li><strong>6. Escape:</strong> Enter the unlocked East Blast Door!</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>

@@ -914,9 +914,9 @@ window.CobaltGame.Renderer = (function () {
     ctx.fillStyle = "#050910";
     ctx.fillRect(0, 0, canvasW, canvasH);
 
-    // Camera transform with subtle screen shake
-    const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 14 : 0;
-    const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 14 : 0;
+    // Camera transform with subtle, smooth tremor-only shake
+    const shakeX = state.shake > 0 ? Math.sin(time * 42) * state.shake * 3.5 : 0;
+    const shakeY = state.shake > 0 ? Math.cos(time * 38) * state.shake * 3.5 : 0;
     ctx.translate(Math.round(canvasW / 2 - camera.x * camera.zoom + shakeX), Math.round(canvasH / 2 - camera.y * camera.zoom + shakeY));
     ctx.scale(camera.zoom, camera.zoom);
 
