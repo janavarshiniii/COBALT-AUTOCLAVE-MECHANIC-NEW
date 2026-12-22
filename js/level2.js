@@ -96,18 +96,11 @@ window.CobaltGame.Levels[2] = function createLevel2() {
     { id: "bar_e2", x: 1532, y: 790, w: 48, h: 150, cycleOffset: 6.5, period: 8.5, label: "EAST LOW" }
   ];
 
-  // Moving Industrial Platforms (carry player & shift speed during magnetic tremors!)
-  const platforms = [
-    { id: "plat_1", x: 640, y: 840, w: 130, h: 74, startX: 640, endX: 980, startY: 840, endY: 840, speed: 0.45, phase: 0, metallic: true },
-    { id: "plat_2", x: 1120, y: 175, w: 130, h: 74, startX: 1020, endX: 1380, startY: 175, endY: 175, speed: 0.52, phase: 1.5, metallic: true }
-  ];
+  // Stationary Industrial Bridges (replacing moving platforms/blocks for reliable, unobstructed pathways)
+  const platforms = [];
 
-  // Moving Magnetic Ore Formations (oscillate & surge during magnetic tremors)
-  const magneticOres = [
-    { id: "ore_1", x: 960, y: 210, r: 28, baseX: 960, baseY: 210, ampX: 0, ampY: 55, speed: 1.2, phase: 0 },
-    { id: "ore_2", x: 1240, y: 880, r: 30, baseX: 1240, baseY: 880, ampX: 85, ampY: 0, speed: 1.1, phase: 1.8 },
-    { id: "ore_3", x: 1700, y: 500, r: 26, baseX: 1700, baseY: 500, ampX: 0, ampY: 75, speed: 1.35, phase: 0.7 }
-  ];
+  // Removed moving magnetic ore circles to keep pathways clean and unobstructed
+  const magneticOres = [];
 
   const exitDoor = {
     id: "exit_door",
