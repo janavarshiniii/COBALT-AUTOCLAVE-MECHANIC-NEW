@@ -200,3 +200,4 @@ window.CobaltGame.Levels[2] = function createLevel2() {
     decals
   };
 };
+

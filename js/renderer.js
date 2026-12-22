@@ -283,12 +283,12 @@ window.CobaltGame.Renderer = (function () {
     const coreColor = !powered
       ? "#1e293b"
       : isCrit
-      ? "#ef4444"
-      : isWarn
-      ? "#f59e0b"
-      : isSafe
-      ? "#10b981"
-      : machine.color;
+        ? "#ef4444"
+        : isWarn
+          ? "#f59e0b"
+          : isSafe
+            ? "#10b981"
+            : machine.color;
 
     if (powered) {
       const aura = ctx.createRadialGradient(cx, gy + gh * 0.55, 4, cx, gy + gh * 0.55, 86);
@@ -390,10 +390,10 @@ window.CobaltGame.Renderer = (function () {
         tray.status === "done"
           ? "#10b981"
           : tray.status === "sterilizing"
-          ? "#fbbf24"
-          : tray.status === "active"
-          ? "#38bdf8"
-          : "#334155";
+            ? "#fbbf24"
+            : tray.status === "active"
+              ? "#38bdf8"
+              : "#334155";
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
