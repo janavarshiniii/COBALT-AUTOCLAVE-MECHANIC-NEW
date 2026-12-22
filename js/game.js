@@ -47,6 +47,8 @@ window.CobaltGame = window.CobaltGame || {};
     toast: document.getElementById("hud-toast"),
     toastTag: document.getElementById("toast-tag"),
     toastBody: document.getElementById("toast-body"),
+    homeOverlay: document.getElementById("overlay-home"),
+    btnHomeNext: document.getElementById("btn-home-next"),
     titleOverlay: document.getElementById("overlay-title"),
     levelsOverlay: document.getElementById("overlay-levels"),
     levelsGrid: document.getElementById("levels-grid"),
@@ -226,6 +228,7 @@ window.CobaltGame = window.CobaltGame || {};
 
     setHudVisible(startImmediately);
     if (startImmediately) {
+      if (ui.homeOverlay) ui.homeOverlay.classList.add("hidden");
       ui.titleOverlay.classList.add("hidden");
       if (!tutorialShown && ui.tutorialOverlay) {
         tutorialShown = true;
@@ -233,7 +236,12 @@ window.CobaltGame = window.CobaltGame || {};
       }
       showToast(`SECTOR 0${levelNum}: ${level.name}`, "Follow the glowing yellow arrow to your first objective.", "info", 5.0);
     } else {
-      ui.titleOverlay.classList.remove("hidden");
+      if (ui.homeOverlay && !ui.homeOverlay.classList.contains("dismissed")) {
+        ui.homeOverlay.classList.remove("hidden");
+        ui.titleOverlay.classList.add("hidden");
+      } else {
+        ui.titleOverlay.classList.remove("hidden");
+      }
     }
     syncHud();
   }
@@ -1182,6 +1190,12 @@ window.CobaltGame = window.CobaltGame || {};
     });
   }
 
+  if (ui.btnHomeNext) ui.btnHomeNext.addEventListener("click", () => {
+    Audio.ensureContext();
+    Audio.playSwitch(true);
+    ui.homeOverlay.classList.add("hidden", "dismissed");
+    ui.titleOverlay.classList.remove("hidden");
+  });
   if (ui.btnStart) ui.btnStart.addEventListener("click", () => startLevel(1));
   if (ui.btnSelectLevel) ui.btnSelectLevel.addEventListener("click", () => { renderLevelSelect(); ui.levelsOverlay.classList.remove("hidden"); });
   if (ui.btnLevelsBack) ui.btnLevelsBack.addEventListener("click", () => ui.levelsOverlay.classList.add("hidden"));
