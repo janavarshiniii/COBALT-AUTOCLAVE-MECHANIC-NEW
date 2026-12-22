@@ -1210,7 +1210,25 @@ window.CobaltGame.Renderer = (function () {
       });
     }
 
-    // 8c. Moving Magnetic Ore Formations (Level 2)
+    // 8d. Central Glowing Reactor Core (Level 4)
+    if (level.reactorCore) {
+      const rc = level.reactorCore;
+      const pulse = 0.75 + 0.25 * Math.sin(time * 6);
+      const grad = ctx.createRadialGradient(rc.x, rc.y, 12, rc.x, rc.y, rc.r * 1.65);
+      grad.addColorStop(0, "rgba(224, 242, 254, 0.95)");
+      grad.addColorStop(0.45, `rgba(56, 189, 248, ${(0.65 * pulse).toFixed(2)})`);
+      grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(rc.x, rc.y, rc.r * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(rc.x, rc.y, rc.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (state.magneticOres) {
       state.magneticOres.forEach((ore) => {
         ctx.save();
