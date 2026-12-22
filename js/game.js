@@ -14,6 +14,8 @@ window.CobaltGame = window.CobaltGame || {};
   const gaugeCtxB = gaugeCanvasB.getContext("2d");
   const gaugeCanvasC = document.getElementById("gaugeCanvasC");
   const gaugeCtxC = gaugeCanvasC.getContext("2d");
+  const gaugeCanvasD = document.getElementById("gaugeCanvasD");
+  const gaugeCtxD = gaugeCanvasD.getContext("2d");
 
   // Cached DOM references
   const ui = {
@@ -28,8 +30,11 @@ window.CobaltGame = window.CobaltGame || {};
     tremorBanner: document.getElementById("tremor-banner"),
     timer: document.getElementById("hud-timer"),
     trayCard3: document.getElementById("tray-card-3"),
+    trayCard4: document.getElementById("tray-card-4"),
     gaugeBlockC: document.getElementById("gauge-block-c"),
+    gaugeBlockD: document.getElementById("gauge-block-d"),
     psiC: document.getElementById("psi-value-c"),
+    psiD: document.getElementById("psi-value-d"),
     trays: document.getElementById("hud-trays"),
     right: document.getElementById("hud-right"),
     pressure: document.getElementById("hud-pressure"),
@@ -49,6 +54,7 @@ window.CobaltGame = window.CobaltGame || {};
     failOverlay: document.getElementById("overlay-fail"),
     btnStart: document.getElementById("btn-start"),
     btnStartL2: document.getElementById("btn-start-l2"),
+    btnStartL3: document.getElementById("btn-start-l3"),
     btnAudio: document.getElementById("btn-audio"),
     btnHint: document.getElementById("btn-hint"),
     btnRestart: document.getElementById("btn-restart"),
@@ -119,9 +125,11 @@ window.CobaltGame = window.CobaltGame || {};
       pressureA: 20,
       pressureB: 20,
       pressureC: 20,
+      pressureD: 20,
       targetA: 20,
       targetB: 20,
       targetC: 20,
+      targetD: 20,
       energy: 100,
       combo: 1,
       comboTimer: 0,
@@ -141,6 +149,9 @@ window.CobaltGame = window.CobaltGame || {};
       barriers: level.barriers ? level.barriers.map((b) => ({ ...b, phase: "CYAN" })) : null,
       platforms: level.platforms ? level.platforms.map((p) => ({ ...p, dx: 0, dy: 0 })) : null,
       magneticOres: level.magneticOres ? level.magneticOres.map((o) => ({ ...o })) : null,
+      diverters: level.diverters ? level.diverters.map((d) => ({ ...d })) : null,
+      securityDoors: level.securityDoors ? level.securityDoors.map((sd) => ({ ...sd })) : null,
+      steamLeaks: level.steamLeaks ? level.steamLeaks.map((lk) => ({ ...lk })) : null,
       objects: level.objects.map((o) => ({ ...o })),
       exitDoor: { ...level.exitDoor },
       player: {
@@ -291,7 +302,7 @@ function resolveCircleRect(p, rect) {
       p.x += (dx / dist) * push;
       p.y += (dy / dist) * push;
     } else {
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -302,6 +313,19 @@ function resolveCircleRect(p, rect) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     } else {
@@ -315,7 +339,7 @@ function resolveCircleRect(p, rect) {
       else if (m === right) p.x = rect.x + rect.w + p.r;
       else if (m === top) p.y = rect.y - p.r;
       else p.y = rect.y + rect.h + p.r;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -326,6 +350,19 @@ function resolveCircleRect(p, rect) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -387,7 +424,7 @@ function resolveCollisions(p) {
           );
         }
       }
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -398,6 +435,19 @@ function resolveCollisions(p) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -439,7 +489,7 @@ function resolveCollisions(p) {
           );
         }
       }
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -450,6 +500,19 @@ function resolveCollisions(p) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -508,7 +571,7 @@ function findNearestInteractable() {
     if (d <= reach && d < bestDist) {
       best = ent;
       bestDist = d;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -519,6 +582,19 @@ function findNearestInteractable() {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -548,7 +624,7 @@ function findHoveredInteractable() {
     const r = ent.id === "exit_door" ? 96 : 44;
     if (Math.hypot(pointer.worldX - pos.x, pointer.worldY - pos.y) <= r) {
       return ent;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -559,6 +635,19 @@ function findHoveredInteractable() {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -625,7 +714,7 @@ function getNextObjectiveInfo() {
         text: `Flip ${sw.code} (${sw.label}) to prepare ${tray.code}`,
         tray
       };
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -636,6 +725,19 @@ function getNextObjectiveInfo() {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     };
@@ -831,7 +933,7 @@ function toggleSwitch(sw) {
     if (ready) {
       tray.status = "active";
       showToast(`${tray.code} ARMED`, `Sequence ready: ${tray.sequence.map((id) => id.slice(-2).toUpperCase()).join(" → ")}.`, "info", 4.6);
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -842,6 +944,19 @@ function toggleSwitch(sw) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1008,7 +1123,7 @@ function activateValve(v) {
         showToast(`${tray.code} LOCKED`, "Sequence verified! Holding pressure inside 45–75 PSI safe band to sterilize.", "good", 4.2);
       }
     } else {
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1019,6 +1134,19 @@ function activateValve(v) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1101,7 +1229,7 @@ function interactObject(obj) {
     if (obj.cooldown > 0) {
       showToast("RECHARGING", "Induction pylon recharging...", "info", 2);
       return;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1112,6 +1240,19 @@ function interactObject(obj) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1141,7 +1282,7 @@ function interactObject(obj) {
     if (obj.cooldown > 0) {
       showToast("COOLING", "Emergency relief valve recharging...", "info", 2);
       return;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1152,6 +1293,19 @@ function interactObject(obj) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1206,7 +1360,7 @@ function interactObject(obj) {
     if (firstTime && obj.healAmount) {
       state.player.integrity = Math.min(100, state.player.integrity + obj.healAmount);
       particles.spawnText(obj.x, obj.y - 38, `+${obj.healAmount}% SUIT`, "#34d399", 13);
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1217,6 +1371,19 @@ function interactObject(obj) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1296,7 +1463,7 @@ function tryInteract(ent) {
     if (state.exitDoor.unlocked) {
       completeLevel();
     } else {
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1309,12 +1476,25 @@ function tryInteract(ent) {
           "#2dd4bf"
         );
       }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
+        );
+      }
     } else {
       Audio.playLocked();
       const done = state.trays.filter((t) => t.status === "done").length;
       particles.spawnText(ent.interactX, ent.interactY - 34, `LOCKED (${done}/3)`, "#f87171", 13);
       showToast("BLAST DOOR LOCKED", `Complete all 3 sterilization trays (${done}/3 done) to unseal Sector 02.`, "warn", 4);
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1325,6 +1505,19 @@ function tryInteract(ent) {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1421,7 +1614,7 @@ function syncHud() {
           ui.seqChips.appendChild(arrow);
         }
       });
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1432,6 +1625,19 @@ function syncHud() {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1890,7 +2096,7 @@ if (state.mode === "playing") {
       ui.tremorBanner.classList.remove("hidden");
       ui.tremorBanner.classList.add("active");
       ui.tremorBanner.textContent = "⚡ MAGNETIC TREMOR ACTIVE!";
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1901,12 +2107,25 @@ if (state.mode === "playing") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     } else if (state.tremorWarning) {
       ui.tremorBanner.classList.remove("hidden", "active");
       ui.tremorBanner.textContent = "⚠ MAGNETIC TREMOR INBOUND";
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1919,9 +2138,22 @@ if (state.mode === "playing") {
           "#2dd4bf"
         );
       }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
+        );
+      }
     } else {
       ui.tremorBanner.classList.add("hidden");
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1932,6 +2164,19 @@ if (state.mode === "playing") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -1957,7 +2202,7 @@ if (state.mode === "playing") {
       if (t < 0.34) b.phase = "RED";
       else if (t < 0.48 || t >= 0.86) b.phase = "AMBER";
       else b.phase = "CYAN";
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -1968,6 +2213,19 @@ if (state.mode === "playing") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     });
@@ -2015,7 +2273,7 @@ if (state.mode === "playing") {
           );
         }
       }
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2026,6 +2284,19 @@ if (state.mode === "playing") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     });
@@ -2048,7 +2319,7 @@ if (state.mode === "playing") {
       ore.phase += dt * ore.speed * magMult;
       ore.x = ore.baseX + Math.sin(ore.phase) * ore.ampX;
       ore.y = ore.baseY + Math.cos(ore.phase) * ore.ampY;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2059,6 +2330,19 @@ if (state.mode === "playing") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     });
@@ -2114,7 +2398,7 @@ if (state.mode === "playing") {
       state.player.vx = (dx / dist) * moveSpeed;
       state.player.vy = (dy / dist) * moveSpeed;
     } else {
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2125,6 +2409,19 @@ if (state.mode === "playing") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     } else {
@@ -2417,7 +2714,7 @@ if (tray && tray.status !== "done") {
       if (state.comboTimer > 0) state.combo = Math.min(4, state.combo + 1);
       state.comboTimer = 24;
       state.energy = Math.min(100, state.energy + 15);
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2428,6 +2725,19 @@ if (tray && tray.status !== "done") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -2444,7 +2754,7 @@ if (tray && tray.status !== "done") {
         6.5
       );
     } else {
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2455,6 +2765,19 @@ if (tray && tray.status !== "done") {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     } else {
@@ -2746,7 +3069,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     if (state && state.mode === "playing") {
       ui.guideOverlay.classList.toggle("hidden");
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2757,6 +3080,19 @@ window.addEventListener("keydown", (e) => {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
@@ -2844,7 +3180,7 @@ canvas.addEventListener("click", (e) => {
     if (dist <= reach) {
       tryInteract(hit);
     } else {
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2857,10 +3193,23 @@ canvas.addEventListener("click", (e) => {
           "#2dd4bf"
         );
       }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
+        );
+      }
     } else {
       state.moveTarget = { x: pos.x, y: pos.y };
       state.pendingInteract = hit;
-      if (state.machines.length === 3) {
+      if (state.machines.length >= 3) {
         Renderer.renderGauge(
           gaugeCtxC,
           gaugeCanvasC.width,
@@ -2871,6 +3220,19 @@ canvas.addEventListener("click", (e) => {
           level.warnMax,
           level.maxPsi,
           "#2dd4bf"
+        );
+      }
+      if (state.machines.length === 4) {
+        Renderer.renderGauge(
+          gaugeCtxD,
+          gaugeCanvasD.width,
+          gaugeCanvasD.height,
+          state.pressureD,
+          level.safeMin,
+          level.safeMax,
+          level.warnMax,
+          level.maxPsi,
+          "#f59e0b"
         );
       }
     }
