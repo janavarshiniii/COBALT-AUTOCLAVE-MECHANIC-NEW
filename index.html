@@ -97,6 +97,7 @@
     <!-- Top-right: Controls & Compact Mini-Map -->
     <aside id="hud-right" class="hidden">
       <div class="hud-controls">
+        <button id="btn-pause" class="hud-btn" title="Pause / Resume (P)">PAUSE</button>
         <button id="btn-audio" class="hud-btn" title="Toggle Sound (M)">SFX ON</button>
         <button id="btn-hint" class="hud-btn" title="Toggle Guide Overlay (H)">GUIDE</button>
         <button id="btn-restart" class="hud-btn danger-btn" title="Instant Restart (R)">RESTART</button>
@@ -290,8 +291,25 @@
           <strong>Faultline Shaft</strong> stands ready for the next phase.
         </p>
         <div class="victory-actions">
-          <button id="btn-replay" class="primary-btn">REPLAY LEVEL 1</button>
-          <button id="btn-next-info" class="secondary-btn">LEVEL 2 (PHASE 2)</button>
+          <button id="btn-replay" class="primary-btn">REPLAY LEVEL</button>
+          <button id="btn-next-info" class="secondary-btn">NEXT LEVEL</button>
+          <button id="btn-vic-menu" class="secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="eyebrow">SYSTEMS ON STANDBY</div>
+        <h2>GAME PAUSED</h2>
+        <p class="title-desc">
+          Take a breather, review the Field Manual (<kbd>H</kbd>), or adjust audio settings.
+        </p>
+        <div class="victory-actions">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-pause-restart" class="secondary-btn">RESTART LEVEL</button>
+          <button id="btn-pause-menu" class="secondary-btn">MAIN MENU</button>
         </div>
       </div>
     </div>
@@ -306,7 +324,10 @@
           pressure gauge safe band (45–75 PSI) and use <strong>V4 Bleed Vent</strong> or the
           <strong>Emergency Vent</strong> when pressure spikes.
         </p>
-        <button id="btn-fail-restart" class="primary-btn">INSTANT RESTART</button>
+        <div class="victory-actions">
+          <button id="btn-fail-restart" class="primary-btn">INSTANT RESTART</button>
+          <button id="btn-fail-menu" class="secondary-btn">MAIN MENU</button>
+        </div>
       </div>
     </div>
 
