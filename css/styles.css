@@ -595,9 +595,9 @@ html, body {
 
 /* Toast Log Panel (Bottom-Left) */
 .toast-panel {
-  bottom: 42px;
+  bottom: 16px;
   left: 14px;
-  max-width: 340px;
+  max-width: 300px;
   padding: 9px 13px;
   border-left: 3px solid var(--cobalt);
   animation: toastIn 0.22s ease-out;
@@ -635,12 +635,14 @@ html, body {
 .keyhint {
   position: fixed;
   bottom: 12px;
-  left: 14px;
+  right: 14px;
   z-index: 9;
   display: flex;
-  gap: 10px;
-  font-size: 10px;
-  color: rgba(168, 192, 220, 0.72);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 9.5px;
+  color: rgba(168, 192, 220, 0.78);
   pointer-events: none;
 }
 
