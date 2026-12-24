@@ -1,463 +1,187 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cobalt Autoclave Mechanic — Level 1: The Forgotten Mine</title>
+  <title>Cobalt Autoclave Mechanic — 2D Sci-Fi Adventure Puzzle</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-
 <body>
   <div id="game-root">
-    <!-- Full-screen landscape gameplay canvas -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Subtle vignette & CRT scanline accent -->
-    <div class="screen-atmosphere" aria-hidden="true"></div>
-
-    <!-- Top-left: Mission Objectives & Level Badge -->
-    <header id="hud-objectives" class="hud-panel hidden">
-      <div class="hud-header-row">
-        <button id="btn-hud-home" class="hud-btn" title="Return to Homepage" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-          <span>HOME</span>
+    <!-- GAME HUD -->
+    <header id="hud-top" class="hud-bar hidden">
+      <div class="hud-left">
+        <button id="btn-hud-home" class="hud-btn" title="Home">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          HOME
         </button>
-        <span class="level-badge">SECTOR 01</span>
-        <span class="level-title">THE FORGOTTEN MINE</span>
+        <button id="btn-pause" class="hud-btn" title="Pause (ESC)">PAUSE</button>
+        <div class="level-tag">
+          <span id="hud-level-num" class="badge-cyan">LVL 01</span>
+          <span id="hud-level-name">ABANDONED MINE</span>
+        </div>
       </div>
-      <div id="objective-primary" class="objective-primary">
-        <span class="obj-pulse"></span>
-        <span id="objective-text">Engage Power Relay S1 &amp; Node Interconnect S2</span>
+
+      <div class="hud-center">
+        <div class="mission-box">
+          <span class="mission-dot"></span>
+          <span id="hud-mission-text">Explore the mine and find clues</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-track"><div id="hud-progress-fill" class="progress-fill"></div></div>
+          <span id="hud-progress-label" class="mono-sm">0%</span>
+        </div>
       </div>
-      <div id="sequence-strip" class="sequence-strip hidden">
-        <span class="seq-label">SEQ:</span>
-        <div id="sequence-chips" class="sequence-chips"></div>
+
+      <div class="hud-right">
+        <div class="stat-pill health-pill">HP <span id="hud-hp">100</span>%</div>
+        <div class="stat-pill energy-pill">EN <span id="hud-energy">100</span>%</div>
+        <div id="hud-keys" class="key-inventory"></div>
+        <button id="btn-hint" class="hud-btn amber-btn" title="Hint (H)">HINT</button>
       </div>
-      <div class="meta-row">
-        <span id="hud-scans" class="meta-pill" title="Interactive objects scanned">LOGS 0/6</span>
-        <span id="hud-integrity" class="meta-pill integrity-pill" title="Suit Pressure Integrity">SUIT 100%</span>
-        <span id="hud-energy" class="meta-pill energy-pill hidden" title="Suit Tool Energy">ENERGY 100%</span>
-        <span id="hud-combo" class="meta-pill combo-pill hidden" title="Efficiency Combo Bonus">COMBO x1</span>
-        <span id="hud-timer" class="meta-pill">00:00</span>
-      </div>
-      <div id="tremor-banner" class="tremor-banner hidden">⚠ MAGNETIC TREMOR INBOUND</div>
     </header>
 
-    <!-- Top-center: Tray Sterilization Progress Strip -->
-    <section id="hud-trays" class="hud-panel hidden" aria-label="Sterilization Trays">
-      <div class="tray-slot" id="tray-card-0">
-        <div class="tray-top">
-          <span class="tray-name">TRAY 01</span>
-          <span class="tray-status" id="tray-status-0">STANDBY</span>
-        </div>
-        <div class="tray-sub">Core Sample A-1</div>
-        <div class="tray-bar-track">
-          <div class="tray-bar-fill" id="tray-fill-0"></div>
-        </div>
-      </div>
-      <div class="tray-slot" id="tray-card-1">
-        <div class="tray-top">
-          <span class="tray-name">TRAY 02</span>
-          <span class="tray-status" id="tray-status-1">LOCKED</span>
-        </div>
-        <div class="tray-sub">Drill Head B-2</div>
-        <div class="tray-bar-track">
-          <div class="tray-bar-fill" id="tray-fill-1"></div>
-        </div>
-      </div>
-      <div class="tray-slot" id="tray-card-2">
-        <div class="tray-top">
-          <span class="tray-name">TRAY 03</span>
-          <span class="tray-status" id="tray-status-2">LOCKED</span>
-        </div>
-        <div class="tray-sub">Bio-Sensor C-3</div>
-        <div class="tray-bar-track">
-          <div class="tray-bar-fill" id="tray-fill-2"></div>
-        </div>
-      </div>
-      <div class="tray-slot hidden" id="tray-card-3">
-        <div class="tray-top">
-          <span class="tray-name">TRAY 04</span>
-          <span class="tray-status" id="tray-status-3">LOCKED</span>
-        </div>
-        <div class="tray-sub">Deep Geode D-4</div>
-        <div class="tray-bar-track">
-          <div class="tray-bar-fill" id="tray-fill-3"></div>
-        </div>
-      </div>
-      <div class="tray-slot hidden" id="tray-card-4">
-        <div class="tray-top">
-          <span class="tray-name">TRAY 05</span>
-          <span class="tray-status" id="tray-status-4">LOCKED</span>
-        </div>
-        <div class="tray-sub">Master Matrix E-5</div>
-        <div class="tray-bar-track">
-          <div class="tray-bar-fill" id="tray-fill-4"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Top-right: Controls & Compact Mini-Map -->
-    <aside id="hud-right" class="hidden">
-      <div class="hud-controls">
-        <button id="btn-pause" class="hud-btn" title="Pause / Resume (ESC)">PAUSE</button>
-        <button id="btn-shake" class="hud-btn" title="Toggle Screen Shake">SHAKE ON</button>
-        <button id="btn-audio" class="hud-btn" title="Toggle Sound (M)">SFX ON</button>
-        <button id="btn-hint" class="hud-btn" title="Toggle Guide Overlay (H)">GUIDE</button>
-        <button id="btn-restart" class="hud-btn danger-btn" title="Instant Restart (R)">RESTART</button>
-      </div>
-      <div id="minimap-panel" class="hud-panel">
-        <div class="minimap-header">
-          <span>RADAR MAP</span>
-          <span id="minimap-zone">ENTRY BAY</span>
-        </div>
-        <canvas id="minimapCanvas" width="220" height="126"></canvas>
-        <div class="minimap-legend">
-          <span><i class="dot dot-player"></i>YOU</span>
-          <span><i class="dot dot-valve"></i>VALVE</span>
-          <span><i class="dot dot-switch"></i>SWITCH</span>
-          <span><i class="dot dot-exit"></i>EXIT</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Bottom-center: Dual-Node Autoclave Pressure Gauge Console -->
-    <section id="hud-pressure" class="hud-panel hidden" aria-label="Pressure Telemetry">
-      <div class="gauge-block">
-        <canvas id="gaugeCanvasA" width="128" height="74"></canvas>
-        <div class="gauge-readout">
-          <span class="gauge-label">NODE A</span>
-          <span class="gauge-value" id="psi-value-a">20</span>
-          <span class="gauge-unit">PSI</span>
-        </div>
-      </div>
-      <div class="pressure-center">
-        <div class="band-pill" id="pressure-state-pill">COLD IDLE</div>
-        <div class="safe-band-meter">
-          <div class="meter-zone zone-low"></div>
-          <div class="meter-zone zone-safe"></div>
-          <div class="meter-zone zone-warn"></div>
-          <div class="meter-zone zone-crit"></div>
-          <div class="meter-marker" id="meter-marker-a" title="Node A Pressure"></div>
-          <div class="meter-marker marker-b" id="meter-marker-b" title="Node B Pressure"></div>
-        </div>
-        <div class="band-scale">
-          <span>0</span>
-          <span class="safe-text">SAFE 45–75 PSI</span>
-          <span>120</span>
-        </div>
-      </div>
-      <div class="gauge-block">
-        <canvas id="gaugeCanvasB" width="128" height="74"></canvas>
-        <div class="gauge-readout">
-          <span class="gauge-label">NODE B</span>
-          <span class="gauge-value" id="psi-value-b">20</span>
-          <span class="gauge-unit">PSI</span>
-        </div>
-      </div>
-      <div class="gauge-block hidden" id="gauge-block-c">
-        <canvas id="gaugeCanvasC" width="128" height="74"></canvas>
-        <div class="gauge-readout">
-          <span class="gauge-label">NODE C</span>
-          <span class="gauge-value" id="psi-value-c">20</span>
-          <span class="gauge-unit">PSI</span>
-        </div>
-      </div>
-      <div class="gauge-block hidden" id="gauge-block-d">
-        <canvas id="gaugeCanvasD" width="128" height="74"></canvas>
-        <div class="gauge-readout">
-          <span class="gauge-label">NODE D</span>
-          <span class="gauge-value" id="psi-value-d">20</span>
-          <span class="gauge-unit">PSI</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom-left: Compact Toast / Lore Log & Control Prompt -->
-    <div id="hud-toast" class="hud-panel toast-panel hidden">
-      <div class="toast-tag" id="toast-tag">SYSTEM</div>
-      <div class="toast-body" id="toast-body"></div>
+    <!-- Toast Notification -->
+    <div id="hud-toast" class="toast-box hidden">
+      <div id="toast-title" class="toast-title">SYSTEM</div>
+      <div id="toast-msg" class="toast-msg"></div>
     </div>
 
-    <div id="hud-keyhint" class="keyhint hidden">
-      <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> / <kbd>CLICK</kbd> Move</span>
-      <span><kbd>E</kbd> / <kbd>SPACE</kbd> / <kbd>CLICK</kbd> Interact</span>
-      <span><kbd>R</kbd> Restart</span>
+    <!-- Bottom Control Strip -->
+    <div id="hud-controls-strip" class="controls-strip hidden">
+      <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+      <span><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>SPACE</kbd> Jump</span>
+      <span><kbd>E</kbd> Interact</span>
+      <span><kbd>H</kbd> Hint</span>
+      <span><kbd>ESC</kbd> Pause</span>
     </div>
 
-    <!-- Opening Homepage (Title + NEXT only) -->
-    <div id="overlay-home" class="overlay home-overlay">
-      <div class="home-stage">
-        <h1 class="hero-title">
-          <span>COBALT</span>
-          <span>AUTOCLAVE</span>
-          <span class="hero-accent">MECHANIC</span>
-        </h1>
-        <button id="btn-home-next" class="next-btn">NEXT</button>
-      </div>
-    </div>
-
-    <!-- Main Menu Overlay -->
-    <div id="overlay-title" class="overlay hidden">
-      <div class="overlay-card title-card">
-        <div class="eyebrow">DEEP-CRUST INDUSTRIAL SURVIVAL • 5-SECTOR EXPEDITION</div>
-        <h1>COBALT AUTOCLAVE<br /><span>MECHANIC</span></h1>
-        <p class="title-desc">
-          "Survive the depths. Control the pressure. Stabilize the core."
-        </p>
-
-        <div class="menu-stack">
-          <button id="btn-start" class="primary-btn">PLAY GAME</button>
-          <button id="btn-select-level" class="secondary-btn">SELECT LEVEL</button>
-          <button id="btn-howto" class="secondary-btn">HOW TO PLAY</button>
-          <button id="btn-settings" class="secondary-btn">SETTINGS</button>
-          <button id="btn-exit-game" class="secondary-btn">EXIT GAME</button>
+    <!-- HOME SCREEN -->
+    <div id="screen-home" class="overlay">
+      <div class="home-card">
+        <div class="eyebrow">UNDERGROUND COBALT FACILITY • SYSTEM FAILURE</div>
+        <h1 class="game-title">COBALT<br/><span>AUTOCLAVE</span><br/>MECHANIC</h1>
+        <p class="subtitle">Explore the depths. Unlock the valves. Restart the facility.</p>
+        <div class="home-buttons">
+          <button id="btn-play" class="btn-primary">PLAY GAME</button>
+          <button id="btn-levels" class="btn-secondary">LEVEL SELECTION</button>
+          <button id="btn-howto" class="btn-secondary">HOW TO PLAY</button>
+          <button id="btn-settings" class="btn-secondary">SETTINGS</button>
         </div>
       </div>
     </div>
 
-    <!-- Level Selection Screen -->
-    <div id="overlay-levels" class="overlay hidden">
-      <div class="overlay-card levels-card">
-        <div class="guide-header">
-          <h2>SELECT SECTOR — 5 LEVELS</h2>
+    <!-- LEVEL SELECTION -->
+    <div id="screen-levels" class="overlay hidden">
+      <div class="modal-card wide-card">
+        <div class="modal-header">
+          <h2>SELECT FACILITY SECTOR</h2>
           <button id="btn-levels-back" class="hud-btn">BACK</button>
         </div>
         <div id="levels-grid" class="levels-grid"></div>
       </div>
     </div>
 
-    <!-- How To Play Screen -->
-    <div id="overlay-howto" class="overlay hidden">
-      <div class="overlay-card guide-card">
-        <div class="guide-header">
+    <!-- HOW TO PLAY -->
+    <div id="screen-howto" class="overlay hidden">
+      <div class="modal-card wide-card">
+        <div class="modal-header">
           <h2>HOW TO PLAY</h2>
-          <div class="victory-actions">
-            <button id="btn-howto-tutorial" class="primary-btn">BEGINNER TUTORIAL</button>
-            <button id="btn-howto-back" class="hud-btn">BACK</button>
-          </div>
+          <button id="btn-howto-back" class="hud-btn">BACK</button>
         </div>
-        <div class="guide-grid">
-          <div class="guide-col">
-            <h3>A. MOVEMENT CONTROLS</h3>
-            <ul>
-              <li><kbd>W</kbd> / <kbd>↑</kbd> Move Up &nbsp;|&nbsp; <kbd>S</kbd> / <kbd>↓</kbd> Move Down</li>
-              <li><kbd>A</kbd> / <kbd>←</kbd> Move Left &nbsp;|&nbsp; <kbd>D</kbd> / <kbd>→</kbd> Move Right</li>
-              <li><strong>Mouse:</strong> Click anywhere on the floor to walk</li>
-            </ul>
-            <h3 style="margin-top:10px;">B. INTERACTION</h3>
-            <ul>
-              <li>Press <kbd>E</kbd>, <kbd>SPACE</kbd>, or <strong>Click</strong> on valves, switches, autoclaves, and machinery.</li>
-            </ul>
-            <h3 style="margin-top:10px;">C. PRESSURE MANAGEMENT</h3>
-            <ul>
-              <li>Keep PSI inside the <strong class="success-text">45–75 PSI</strong> emerald safe band. Exceeding 98 PSI causes a blowout!</li>
-            </ul>
+        <div class="howto-grid">
+          <div class="howto-col">
+            <h3>MOVEMENT &amp; EXPLORATION</h3>
+            <p>Use <kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> to run, <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>SPACE</kbd> to jump across platforms, and ride glowing <strong>Elevators</strong> to reach upper decks.</p>
+            <h3>KEY-BASED VALVES</h3>
+            <p>Every major autoclave valve is locked. Search containers, solve puzzles, and complete missions to earn each <strong>Unique Key</strong>.</p>
           </div>
-          <div class="guide-col">
-            <h3>D. STERILIZATION</h3>
-            <ul>
-              <li>Engage power switches, activate valves in sequence, and hold safe pressure until trays hit 100%.</li>
-            </ul>
-            <h3 style="margin-top:10px;">E. ENVIRONMENTAL HAZARDS</h3>
-            <ul>
-              <li><strong>Magnetic Tremors:</strong> Watch for the warning banner; platforms &amp; ores surge.</li>
-              <li><strong>Barriers:</strong> <span class="danger-text">RED</span> blocks, <span class="c-amber">AMBER</span> warns, <span class="c-cyan">CYAN</span> is safe.</li>
-            </ul>
-            <h3 style="margin-top:10px;">F. MISSION OBJECTIVES</h3>
-            <ul>
-              <li>Complete all trays/stages to unseal the East Blast Exit Door.</li>
-            </ul>
+          <div class="howto-col">
+            <h3>INTERACTION &amp; PUZZLES</h3>
+            <p>Press <kbd>E</kbd> near glowing objects, terminals, generators, and valves. Solve electrical wiring, security keypads, and pressure regulators.</p>
+            <h3>HAZARDS &amp; CHECKPOINTS</h3>
+            <p>Avoid <strong class="c-red">Red Laser Scanners</strong> and <strong class="c-amber">Steam Vents</strong>. Activate <strong class="c-green">Checkpoints</strong> to save progress and restore health.</p>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Settings Screen -->
-    <div id="overlay-settings" class="overlay hidden">
-      <div class="overlay-card guide-card" style="max-width:480px;">
-        <div class="guide-header">
+    <!-- SETTINGS -->
+    <div id="screen-settings" class="overlay hidden">
+      <div class="modal-card narrow-card">
+        <div class="modal-header">
           <h2>SETTINGS</h2>
           <button id="btn-settings-back" class="hud-btn">BACK</button>
         </div>
         <div class="settings-list">
-          <div class="setting-row">
-            <span>Sound Effects</span>
-            <button id="set-sfx" class="hud-btn">ON</button>
-          </div>
-          <div class="setting-row">
-            <span>Screen Shake (Tremors)</span>
-            <button id="set-shake" class="hud-btn">ON</button>
-          </div>
-          <div class="setting-row">
-            <span>Master Volume</span>
-            <input id="set-volume" type="range" min="0" max="100" value="70" />
-          </div>
-          <div class="setting-row">
-            <span>Fullscreen Mode</span>
-            <button id="set-fullscreen" class="hud-btn">TOGGLE</button>
-          </div>
+          <div class="setting-row"><span>Sound Effects</span><button id="set-sfx" class="hud-btn">ON</button></div>
+          <div class="setting-row"><span>Fullscreen</span><button id="set-fullscreen" class="hud-btn">TOGGLE</button></div>
         </div>
       </div>
     </div>
 
-    <!-- Interactive Beginner Tutorial Overlay -->
-    <div id="overlay-tutorial" class="overlay hidden">
-      <div class="overlay-card guide-card">
-        <div class="guide-header">
-          <h2>HOW TO PLAY — QUICK START</h2>
-          <button id="btn-close-tutorial" class="primary-btn">START MISSION</button>
-        </div>
-        <div class="guide-grid">
-          <div class="guide-col">
-            <h3>CONTROLS</h3>
-            <ul>
-              <li><strong>W / UP ARROW</strong> = Move Up</li>
-              <li><strong>S / DOWN ARROW</strong> = Move Down</li>
-              <li><strong>A / LEFT ARROW</strong> = Move Left</li>
-              <li><strong>D / RIGHT ARROW</strong> = Move Right</li>
-              <li><strong>E / SPACE</strong> = Interact with valves &amp; machinery</li>
-              <li><strong>ESC</strong> = Pause / Resume the game</li>
-            </ul>
-          </div>
-          <div class="guide-col">
-            <h3>STEP-BY-STEP GUIDE</h3>
-            <ul>
-              <li><strong>1. Move:</strong> Walk to the glowing yellow arrow target.</li>
-              <li><strong>2. Power Up:</strong> Press <b>E</b> or <b>SPACE</b> on Switches (S1, S2).</li>
-              <li><strong>3. Valves:</strong> Activate highlighted valves in sequence.</li>
-              <li><strong>4. Pressure Gauge:</strong> Keep PSI inside the <b>45–75 green band</b>.</li>
-              <li><strong>5. Sterilize:</strong> Hold safe pressure until trays hit 100%.</li>
-              <li><strong>6. Escape:</strong> Enter the unlocked East Blast Door!</li>
-            </ul>
-          </div>
+    <!-- PAUSE MENU -->
+    <div id="screen-pause" class="overlay hidden">
+      <div class="modal-card narrow-card" style="text-align:center;">
+        <div class="eyebrow">SIMULATION PAUSED</div>
+        <h2>PAUSED</h2>
+        <div class="home-buttons" style="margin-top:18px;">
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-pause-restart" class="btn-secondary">RESTART LEVEL</button>
+          <button id="btn-pause-home" class="btn-secondary">HOME SCREEN</button>
         </div>
       </div>
     </div>
 
-    <!-- Field Guide / Valve Reference Drawer -->
-    <div id="overlay-guide" class="overlay guide-overlay hidden">
-      <div class="overlay-card guide-card">
-        <div class="guide-header">
-          <h2>AUTOCLAVE FIELD MANUAL — LEVEL 1</h2>
-          <button id="btn-close-guide" class="hud-btn">CLOSE</button>
+    <!-- INTERACTIVE PUZZLE MODAL (Electrical / Keypad / Pressure) -->
+    <div id="screen-puzzle" class="overlay hidden">
+      <div class="modal-card" style="max-width:480px;">
+        <div class="modal-header">
+          <h2 id="puzzle-title">SECURITY PANEL</h2>
+          <button id="btn-puzzle-close" class="hud-btn">CANCEL</button>
         </div>
-        <div class="guide-grid">
-          <div class="guide-col">
-            <h3>STEAM VALVE RATINGS</h3>
-            <ul>
-              <li><strong class="c-cyan">V1 • Intake Feed</strong> — +28 PSI (Primary steam surge)</li>
-              <li><strong class="c-amber">V2 • Bypass Feed</strong> — +22 PSI (Secondary line to Node B)</li>
-              <li><strong class="c-violet">V3 • Cross-Feed</strong> — +12 PSI (Equalizes Node A &amp; B)</li>
-              <li><strong class="c-teal">V4 • Bleed Vent</strong> — −18 PSI (Dumps excess steam safely)</li>
-            </ul>
-          </div>
-          <div class="guide-col">
-            <h3>STERILIZATION SEQUENCES</h3>
-            <ul>
-              <li><strong>Setup:</strong> Flip <b>S1</b> (West Relay) &amp; <b>S2</b> (Interconnect)</li>
-              <li><strong>Tray 01 (Core A-1):</strong> V1 → V3</li>
-              <li><strong>Tray 02 (Drill B-2):</strong> Flip <b>S3</b> → V2 → V3 → V4</li>
-              <li><strong>Tray 03 (Sensor C-3):</strong> V1 → V2 → V4 → V3</li>
-            </ul>
-          </div>
-        </div>
-        <p class="guide-foot">Keep pressure inside the <strong>45–75 PSI emerald band</strong> to run each sterilization
-          cycle. Going above 98 PSI triggers an emergency blowout and damages suit integrity. Inspect glowing crystals,
-          crates, and terminals for bonus logs!</p>
+        <p id="puzzle-desc" class="puzzle-desc"></p>
+        <div id="puzzle-body" class="puzzle-body"></div>
       </div>
     </div>
 
-    <!-- Level Complete Overlay -->
-    <div id="overlay-victory" class="overlay hidden">
-      <div class="overlay-card victory-card">
-        <div class="eyebrow success-text">BLAST DOOR UNSEALED — EXTRACTION READY</div>
-        <h2>LEVEL 1 COMPLETE</h2>
-        <div class="sector-pill">THE FORGOTTEN MINE SECURED</div>
-        <div class="stats-grid">
-          <div class="stat-box">
-            <span class="stat-label">CLEAR TIME</span>
-            <span class="stat-val" id="vic-time">00:00</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">TRAYS</span>
-            <span class="stat-val success-text">3 / 3</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">LOGS SCANNED</span>
-            <span class="stat-val" id="vic-scans">0 / 6</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SUIT INTEGRITY</span>
-            <span class="stat-val" id="vic-suit">100%</span>
-          </div>
+    <!-- LEVEL COMPLETION -->
+    <div id="screen-victory" class="overlay hidden">
+      <div class="modal-card" style="text-align:center;">
+        <div class="eyebrow c-green">VALVE UNLOCKED &amp; SECTOR RESTORED</div>
+        <h2 id="vic-title">MISSION COMPLETED</h2>
+        <p id="vic-sub" class="subtitle" style="margin-bottom:16px;"></p>
+        <div class="rewards-grid">
+          <div class="reward-box"><span>TIME</span><strong id="vic-time">00:00</strong></div>
+          <div class="reward-box"><span>CLUES / CELLS</span><strong id="vic-clues">0</strong></div>
+          <div class="reward-box"><span>ACHIEVEMENT</span><strong id="vic-ach" class="c-gold">ENGINEER</strong></div>
         </div>
-        <p class="title-desc">
-          All three cobalt-alloy trays sterilized cleanly. The eastern lift lock is open and Sector 02:
-          <strong>Faultline Shaft</strong> stands ready for the next phase.
-        </p>
-        <div class="victory-actions">
-          <button id="btn-replay" class="primary-btn">REPLAY LEVEL</button>
-          <button id="btn-next-info" class="secondary-btn">NEXT LEVEL</button>
-          <button id="btn-vic-menu" class="secondary-btn">MAIN MENU</button>
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn-primary">NEXT LEVEL</button>
+          <button id="btn-vic-home" class="btn-secondary">HOME</button>
         </div>
       </div>
     </div>
 
-    <!-- Pause Overlay -->
-    <div id="overlay-pause" class="overlay hidden">
-      <div class="overlay-card">
-        <div class="eyebrow">SYSTEMS ON STANDBY</div>
-        <h2>GAME PAUSED</h2>
-        <p class="title-desc">
-          Take a breather, review the Field Manual (<kbd>H</kbd>), or adjust audio settings.
-        </p>
-        <div class="victory-actions">
-          <button id="btn-resume" class="primary-btn">RESUME</button>
-          <button id="btn-pause-howto" class="secondary-btn">HOW TO PLAY</button>
-          <button id="btn-pause-restart" class="secondary-btn">RESTART LEVEL</button>
-          <button id="btn-pause-settings" class="secondary-btn">SETTINGS</button>
-          <button id="btn-pause-menu" class="secondary-btn">MAIN MENU</button>
-          <button id="btn-pause-home" class="secondary-btn">HOME</button>
+    <!-- GAME OVER -->
+    <div id="screen-gameover" class="overlay hidden">
+      <div class="modal-card narrow-card" style="text-align:center;">
+        <div class="eyebrow c-red">SUIT INTEGRITY CRITICAL</div>
+        <h2>SYSTEM FAILURE</h2>
+        <p class="subtitle">Hazards overwhelmed your suit. Restart from the sector entrance.</p>
+        <div class="modal-actions">
+          <button id="btn-fail-restart" class="btn-primary">RETRY LEVEL</button>
+          <button id="btn-fail-home" class="btn-secondary">HOME</button>
         </div>
       </div>
-    </div>
-
-    <!-- Failure / Suit Breached Overlay -->
-    <div id="overlay-fail" class="overlay hidden">
-      <div class="overlay-card fail-card">
-        <div class="eyebrow danger-text">CATASTROPHIC OVERPRESSURE</div>
-        <h2>SUIT BREACHED</h2>
-        <p class="title-desc">
-          Excessive steam blowouts overwhelmed your pressure suit integrity. Remember to watch the
-          pressure gauge safe band (45–75 PSI) and use <strong>V4 Bleed Vent</strong> or the
-          <strong>Emergency Vent</strong> when pressure spikes.
-        </p>
-        <div class="victory-actions">
-          <button id="btn-fail-restart" class="primary-btn">INSTANT RESTART</button>
-          <button id="btn-fail-menu" class="secondary-btn">MAIN MENU</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Rotate prompt for narrow portrait windows -->
-    <div id="rotate-hint" class="rotate-hint">
-      <span>Best experienced in full-screen landscape orientation</span>
     </div>
   </div>
 
-  <!-- Clean modular JavaScript architecture -->
   <script src="js/audio.js"></script>
-  <script src="js/textures.js"></script>
-  <script src="js/particles.js"></script>
-  <script src="js/level1.js"></script>
-  <script src="js/level2.js"></script>
-  <script src="js/level3.js"></script>
-  <script src="js/level4.js"></script>
-  <script src="js/level5.js"></script>
+  <script src="js/levels.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
 </body>
-
 </html>
