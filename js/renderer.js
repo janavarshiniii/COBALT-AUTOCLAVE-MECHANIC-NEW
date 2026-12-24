@@ -168,5 +168,28 @@ window.CobaltGame.Renderer = (function () {
     ctx.restore();
   }
 
-  return { render };
+  function renderMinimap(ctx, mw, mh, state, level) {
+    ctx.clearRect(0, 0, mw, mh);
+    ctx.fillStyle = "#101B2D";
+    ctx.fillRect(0, 0, mw, mh);
+    const sx = mw / level.worldW;
+    const sy = mh / level.worldH;
+
+    ctx.fillStyle = "#252B35";
+    level.platforms.forEach((p) => ctx.fillRect(p.x * sx, p.y * sy, p.w * sx, Math.max(2, p.h * sy)));
+
+    level.interactables.forEach((o) => {
+      ctx.fillStyle = o.done ? "#28C76F" : o.type === "valve" ? "#EF4444" : "#FFC857";
+      ctx.beginPath();
+      ctx.arc(o.x * sx, o.y * sy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#00D9FF";
+    ctx.beginPath();
+    ctx.arc(state.player.x * sx, state.player.y * sy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  return { render, renderMinimap };
 })();

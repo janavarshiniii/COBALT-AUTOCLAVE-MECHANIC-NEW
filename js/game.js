@@ -6,9 +6,12 @@ window.CobaltGame = window.CobaltGame || {};
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const minimapCanvas = document.getElementById("minimapCanvas");
+  const minimapCtx = minimapCanvas.getContext("2d");
 
   const ui = {
     hudTop: document.getElementById("hud-top"),
+    minimap: document.getElementById("hud-minimap"),
     controlsStrip: document.getElementById("hud-controls-strip"),
     levelNum: document.getElementById("hud-level-num"),
     levelName: document.getElementById("hud-level-name"),
@@ -81,6 +84,7 @@ window.CobaltGame = window.CobaltGame || {};
     camX = 0;
     hideAllScreens();
     ui.hudTop.classList.remove("hidden");
+    ui.minimap.classList.remove("hidden");
     ui.controlsStrip.classList.remove("hidden");
     ui.levelNum.textContent = `LVL 0${num}`;
     ui.levelName.textContent = level.name;
@@ -390,6 +394,7 @@ window.CobaltGame = window.CobaltGame || {};
     if (state && level) {
       const nearest = level.interactables.find((o) => Math.hypot(state.player.x - o.x, state.player.y - 24 - o.y) < 58);
       Renderer.render(ctx, viewW, viewH, state, level, camX, elapsed, nearest);
+      Renderer.renderMinimap(minimapCtx, minimapCanvas.width, minimapCanvas.height, state, level);
     } else {
       const demo = Levels[1]();
       Renderer.render(ctx, viewW, viewH, { player: { x: 200, y: 560, facing: 1 } }, demo, 0, elapsed, null);
