@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cobalt Autoclave Mechanic — 2D Sci-Fi Adventure Puzzle</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
+
 <body>
   <div id="game-root">
     <canvas id="gameCanvas"></canvas>
@@ -14,7 +16,9 @@
     <header id="hud-top" class="hud-bar hidden">
       <div class="hud-left">
         <button id="btn-hud-home" class="hud-btn" title="Home">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
           HOME
         </button>
         <button id="btn-pause" class="hud-btn" title="Pause (ESC)">PAUSE</button>
@@ -30,7 +34,9 @@
           <span id="hud-mission-text">Explore the mine and find clues</span>
         </div>
         <div class="progress-wrap">
-          <div class="progress-track"><div id="hud-progress-fill" class="progress-fill"></div></div>
+          <div class="progress-track">
+            <div id="hud-progress-fill" class="progress-fill"></div>
+          </div>
           <span id="hud-progress-label" class="mono-sm">0%</span>
         </div>
       </div>
@@ -67,7 +73,7 @@
     <div id="screen-home" class="overlay">
       <div class="home-card">
         <div class="eyebrow">UNDERGROUND COBALT FACILITY • SYSTEM FAILURE</div>
-        <h1 class="game-title">COBALT<br/><span>AUTOCLAVE</span><br/>MECHANIC</h1>
+        <h1 class="game-title">COBALT<br /><span>AUTOCLAVE</span><br />MECHANIC</h1>
         <p class="subtitle">Explore the depths. Unlock the valves. Restart the facility.</p>
         <div class="home-buttons">
           <button id="btn-play" class="btn-primary">PLAY GAME</button>
@@ -99,15 +105,20 @@
         <div class="howto-grid">
           <div class="howto-col">
             <h3>MOVEMENT &amp; EXPLORATION</h3>
-            <p>Use <kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> to run, <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>SPACE</kbd> to jump across platforms, and ride glowing <strong>Elevators</strong> to reach upper decks.</p>
+            <p>Use <kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> to run, <kbd>W</kbd> / <kbd>↑</kbd> /
+              <kbd>SPACE</kbd> to jump across platforms, and ride glowing <strong>Elevators</strong> to reach upper
+              decks.</p>
             <h3>KEY-BASED VALVES</h3>
-            <p>Every major autoclave valve is locked. Search containers, solve puzzles, and complete missions to earn each <strong>Unique Key</strong>.</p>
+            <p>Every major autoclave valve is locked. Search containers, solve puzzles, and complete missions to earn
+              each <strong>Unique Key</strong>.</p>
           </div>
           <div class="howto-col">
             <h3>INTERACTION &amp; PUZZLES</h3>
-            <p>Press <kbd>E</kbd> near glowing objects, terminals, generators, and valves. Solve electrical wiring, security keypads, and pressure regulators.</p>
+            <p>Press <kbd>E</kbd> near glowing objects, terminals, generators, and valves. Solve electrical wiring,
+              security keypads, and pressure regulators.</p>
             <h3>HAZARDS &amp; CHECKPOINTS</h3>
-            <p>Avoid <strong class="c-red">Red Laser Scanners</strong> and <strong class="c-amber">Steam Vents</strong>. Activate <strong class="c-green">Checkpoints</strong> to save progress and restore health.</p>
+            <p>Avoid <strong class="c-red">Red Laser Scanners</strong> and <strong class="c-amber">Steam Vents</strong>.
+              Activate <strong class="c-green">Checkpoints</strong> to save progress and restore health.</p>
           </div>
         </div>
       </div>
@@ -122,7 +133,8 @@
         </div>
         <div class="settings-list">
           <div class="setting-row"><span>Sound Effects</span><button id="set-sfx" class="hud-btn">ON</button></div>
-          <div class="setting-row"><span>Fullscreen</span><button id="set-fullscreen" class="hud-btn">TOGGLE</button></div>
+          <div class="setting-row"><span>Fullscreen</span><button id="set-fullscreen" class="hud-btn">TOGGLE</button>
+          </div>
         </div>
       </div>
     </div>
@@ -189,4 +201,5 @@
   <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
 </body>
+
 </html>
