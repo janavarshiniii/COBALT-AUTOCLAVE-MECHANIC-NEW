@@ -123,7 +123,7 @@ window.CobaltGame.Levels = {
         { x: 280, y: 480, w: 200, h: 24, kind: "metal" },
         { x: 600, y: 370, w: 220, h: 24, kind: "metal" },
         { x: 980, y: 460, w: 240, h: 24, kind: "metal" },
-        { x: 1400, y: 360, w: 240, h: 24, kind: "metal" },
+        { x: 1400, y: 360, w: 240, h: 24, kind: "metal", moving: true, minX: 1280, maxX: 1580, speed: 95, dir: 1 },
         { x: 1800, y: 470, w: 200, h: 24, kind: "metal" }
       ],
       ladders: [{ x: 640, y: 370, w: 36, h: 230 }],

@@ -326,10 +326,17 @@ window.CobaltGame = window.CobaltGame || {};
     p.grounded = false;
 
     level.platforms.forEach((pl) => {
+      if (pl.moving) {
+        const prevX = pl.x;
+        pl.x += pl.speed * pl.dir * dt;
+        if (pl.x <= pl.minX || pl.x >= pl.maxX) pl.dir *= -1;
+        pl.dx = pl.x - prevX;
+      }
       if (p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && prevY <= pl.y && p.y >= pl.y && p.vy >= 0) {
         p.y = pl.y;
         p.vy = 0;
         p.grounded = true;
+        if (pl.moving && pl.dx) p.x += pl.dx;
       }
     });
 
