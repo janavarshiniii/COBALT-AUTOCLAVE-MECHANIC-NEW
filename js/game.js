@@ -19,7 +19,7 @@ window.CobaltGame = window.CobaltGame || {};
     progressFill: document.getElementById("hud-progress-fill"),
     progressLabel: document.getElementById("hud-progress-label"),
     hp: document.getElementById("hud-hp"),
-    energy: document.getElementById("hud-energy"),
+    psi: document.getElementById("hud-psi"),
     keys: document.getElementById("hud-keys"),
     toast: document.getElementById("hud-toast"),
     toastTitle: document.getElementById("toast-title"),
@@ -95,7 +95,7 @@ window.CobaltGame = window.CobaltGame || {};
   function syncHud() {
     if (!state || !level) return;
     ui.hp.textContent = String(Math.round(state.hp));
-    ui.energy.textContent = String(Math.round(state.energy));
+    if (ui.psi) ui.psi.textContent = `${Math.round(52 + Math.sin(elapsed * 1.5) * 4)} SAFE`;
     ui.keys.innerHTML = state.keys.map((k) => `<span class="key-chip">🔑 ${k}</span>`).join("");
 
     const total = level.interactables.length;
